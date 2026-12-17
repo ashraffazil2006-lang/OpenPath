@@ -17,4 +17,6 @@ public interface StudyTaskRepository extends JpaRepository<StudyTask, Long> {
 
     boolean existsByLearnerIdAndRecurrenceGroupIdAndScheduledDate(
             Long learnerId, String recurrenceGroupId, LocalDate scheduledDate);
+
+    List<StudyTask> findByStudyGoalId(Long studyGoalId);
 }

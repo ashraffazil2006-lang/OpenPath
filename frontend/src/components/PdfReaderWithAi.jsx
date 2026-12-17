@@ -234,6 +234,11 @@ export default function PdfReaderWithAi({ resource, onNoteSaved }) {
 
         {pdfDoc ? (
           <div className="op-pdf-wrap">
+            {!pageRendering && !pageText && (
+              <div className="op-alert op-alert-warning" role="status">
+                No selectable text detected on page {pageNumber} (this may be an image-only scanned PDF). You can still type or paste a paragraph into the AI Companion panel.
+              </div>
+            )}
             <canvas ref={canvasRef} className="op-pdf-canvas" aria-label={`PDF page ${pageNumber}`} />
             <details className="op-extracted-text">
               <summary>Accessible Page Text (select any sentence for AI Companion)</summary>

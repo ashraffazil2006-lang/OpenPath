@@ -94,11 +94,43 @@ export default function ExploreResourcesPage() {
     }
   }
 
+  async function handleDownloadOfflineCatalogue() {
+    try {
+      const fullCatalog = await searchApprovedResources({ page: 0, size: 50, sortBy: filters.sortBy });
+      const rows = fullCatalog.content || [];
+      const header = 'Title,Topic,Language,Difficulty,Format,DurationMin,SizeKb,LowBandwidth,Captions,Transcript,KeyboardNav,URL,License\n';
+      const csvBody = rows.map((r) => [
+        r.title, r.topic, r.language, r.difficultyLevel, r.format,
+        r.estimatedDurationMinutes, r.fileSizeKb ?? '',
+        r.lowBandwidthFriendly, r.hasCaptions, r.hasTranscript, r.keyboardNavigable,
+        r.resourceUrl, r.contentLicense || '',
+      ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+
+      const blob = new Blob([header + csvBody], { type: 'text/csv;charset=utf-8;' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'openpath-offline-catalogue.csv');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Could not download offline catalogue.'));
+    }
+  }
+
   return (
     <WorkspaceLayout
       eyebrow="Personalized Discovery"
       title="Explore Verified Resources"
       subtitle="Only reviewer-approved resources appear here. Filter by language, bandwidth, format, and accessibility support."
+      actions={(
+        <button type="button" className="op-btn op-btn-outline op-btn-sm" onClick={handleDownloadOfflineCatalogue}>
+          <i className="bi bi-download" aria-hidden="true"></i>
+          Download Offline Catalogue (CSV)
+        </button>
+      )}
     >
       {error && <div className="op-alert op-alert-danger" role="alert">{error}</div>}
 

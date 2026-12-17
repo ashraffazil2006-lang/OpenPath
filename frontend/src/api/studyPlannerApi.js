@@ -10,6 +10,16 @@ export async function createStudyGoal(payload) {
   return response.data;
 }
 
+export async function updateStudyGoal(id, payload) {
+  const response = await apiClient.put(`/study-planner/goals/${id}`, payload);
+  return response.data;
+}
+
+export async function deleteStudyGoal(id) {
+  const response = await apiClient.delete(`/study-planner/goals/${id}`);
+  return response.data;
+}
+
 export async function getStudyTasks(params = {}) {
   const response = await apiClient.get('/study-planner/tasks', { params });
   return response.data;

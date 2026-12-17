@@ -156,6 +156,55 @@ public class StudyPlannerService {
     }
 
     @Transactional
+    public StudyGoalResponse updateGoal(Long goalId, StudyGoalRequest request, User learner) {
+        StudyGoal goal = findOwnedGoal(goalId, learner);
+        if (request.endDate().isBefore(request.startDate())) {
+            throw new BusinessRuleException("Goal end date cannot be before start date.");
+        }
+        if (request.targetDate().isBefore(request.startDate())) {
+            throw new BusinessRuleException("Target completion date cannot be before start date.");
+        }
+        int allocated = request.tutorialMinutes() + request.practiceMinutes()
+                + request.projectMinutes() + request.revisionMinutes();
+        if (allocated > request.dailyMinutes()) {
+            throw new BusinessRuleException("Sum of tutorial, practice, project, and revision minutes cannot exceed daily available minutes.");
+        }
+
+        LearningPath path = null;
+        if (request.learningPathId() != null) {
+            path = pathRepository.findById(request.learningPathId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Learning path not found."));
+        }
+
+        goal.setLearningPath(path);
+        goal.setSubject(request.subject().trim());
+        goal.setGoalTitle(request.goalTitle().trim());
+        goal.setStartDate(request.startDate());
+        goal.setEndDate(request.endDate());
+        goal.setTargetDate(request.targetDate());
+        goal.setDailyMinutes(request.dailyMinutes());
+        goal.setTutorialMinutes(request.tutorialMinutes());
+        goal.setPracticeMinutes(request.practiceMinutes());
+        goal.setProjectMinutes(request.projectMinutes());
+        goal.setRevisionMinutes(request.revisionMinutes());
+        goal.setPreferredDays(normalizeDays(request.preferredDays()));
+
+        StudyGoal saved = goalRepository.save(goal);
+        return toGoalResponse(saved);
+    }
+
+    @Transactional
+    public void deleteGoal(Long goalId, User learner) {
+        StudyGoal goal = findOwnedGoal(goalId, learner);
+        List<StudyTask> linkedTasks = taskRepository.findByStudyGoalId(goalId);
+        for (StudyTask task : linkedTasks) {
+            task.setStudyGoal(null);
+        }
+        taskRepository.saveAll(linkedTasks);
+        goalRepository.delete(goal);
+    }
+
+    @Transactional
     public List<StudyTaskResponse> createTask(StudyTaskRequest request, User learner) {
         StudyGoal goal = null;
         if (request.studyGoalId() != null) {

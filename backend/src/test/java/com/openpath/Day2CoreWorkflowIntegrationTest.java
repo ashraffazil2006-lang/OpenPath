@@ -210,9 +210,14 @@ class Day2CoreWorkflowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.decision").value("APPROVED"));
 
-        // 8. Learner discovers & gets Telugu recommendation + views detail + bookmarks (duplicate blocked 409)
+        // 8. Learner and public users discover & filter (?language=te&lowBandwidth=true&page=0) + Telugu recommendation + detail + bookmarks
         mockMvc.perform(get("/api/resources?language=Telugu&lowBandwidthOnly=true")
                         .header("Authorization", "Bearer " + learnerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].title").value("Telugu Java Loops Guide"));
+
+        mockMvc.perform(get("/api/resources?language=te&lowBandwidth=true&page=0"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].title").value("Telugu Java Loops Guide"));

@@ -27,6 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -78,8 +79,8 @@ class Day3InnovationsIntegrationTest {
         LocalDate today = LocalDate.now();
         LocalDate end = today.plusDays(4);
 
-        // 1. Create study goal (daily 180 mins = 60 tutorial + 60 practice + 60 project)
-        mockMvc.perform(post("/api/study-planner/goals")
+        // 1. Create study goal (daily 180 mins = 60 tutorial + 60 practice + 60 project), then test edit + cross-learner 403 + delete
+        MvcResult goalRes = mockMvc.perform(post("/api/study-planner/goals")
                         .header("Authorization", "Bearer " + learnerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -99,7 +100,35 @@ class Day3InnovationsIntegrationTest {
                                 }
                                 """.formatted(today, end, end)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.subject").value("Java"));
+                .andExpect(jsonPath("$.subject").value("Java"))
+                .andReturn();
+        long goalId = objectMapper.readTree(goalRes.getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(put("/api/study-planner/goals/" + goalId)
+                        .header("Authorization", "Bearer " + learnerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "subject": "Core Java",
+                                  "goalTitle": "Learn Core Java in 30 days",
+                                  "startDate": "%s",
+                                  "endDate": "%s",
+                                  "targetDate": "%s",
+                                  "dailyMinutes": 180,
+                                  "tutorialMinutes": 60,
+                                  "practiceMinutes": 60,
+                                  "projectMinutes": 45,
+                                  "revisionMinutes": 15,
+                                  "preferredDays": "MON,TUE,WED,THU,FRI",
+                                  "generateTasks": false
+                                }
+                                """.formatted(today, end, end)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subject").value("Core Java"));
+
+        mockMvc.perform(delete("/api/study-planner/goals/" + goalId)
+                        .header("Authorization", "Bearer " + otherLearnerToken))
+                .andExpect(status().isForbidden());
 
         // 2. Create a daily recurring task with explicit end date (today + 2) -> must produce exactly 3 tasks
         MvcResult recResult = mockMvc.perform(post("/api/study-planner/tasks")
@@ -169,6 +198,10 @@ class Day3InnovationsIntegrationTest {
                 .andExpect(jsonPath("$.todayCompletedTasks").value(1))
                 .andExpect(jsonPath("$.learningStreakDays").value(1))
                 .andExpect(jsonPath("$.totalActualHours").value(0.6));
+
+        mockMvc.perform(delete("/api/study-planner/goals/" + goalId)
+                        .header("Authorization", "Bearer " + learnerToken))
+                .andExpect(status().isOk());
     }
 
     @Test

@@ -260,7 +260,7 @@ public class ResourceService {
         Page<LearningResource> resultPage = resourceRepository.searchApprovedResources(
                 q != null ? q.trim() : null,
                 topic != null ? topic.trim() : null,
-                language != null ? language.trim() : null,
+                normalizeLanguageFilter(language),
                 difficulty,
                 format,
                 maxDuration,
@@ -572,5 +572,23 @@ public class ResourceService {
             ids.add(b.getResource().getId());
         }
         return ids;
+    }
+
+    private String normalizeLanguageFilter(String rawLanguage) {
+        if (rawLanguage == null || rawLanguage.isBlank()) {
+            return null;
+        }
+        String clean = rawLanguage.trim();
+        return switch (clean.toLowerCase(java.util.Locale.ROOT)) {
+            case "te" -> "Telugu";
+            case "hi" -> "Hindi";
+            case "en" -> "English";
+            case "ta" -> "Tamil";
+            case "kn" -> "Kannada";
+            case "ml" -> "Malayalam";
+            case "mr" -> "Marathi";
+            case "bn" -> "Bengali";
+            default -> clean;
+        };
     }
 }

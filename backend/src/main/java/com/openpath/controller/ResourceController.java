@@ -74,6 +74,7 @@ public class ResourceController {
             @RequestParam(required = false) Integer maxDuration,
             @RequestParam(required = false) Integer maxFileSizeKb,
             @RequestParam(defaultValue = "false") boolean lowBandwidthOnly,
+            @RequestParam(required = false) Boolean lowBandwidth,
             @RequestParam(defaultValue = "false") boolean requireCaptions,
             @RequestParam(defaultValue = "false") boolean requireTranscripts,
             @RequestParam(defaultValue = "false") boolean requireKeyboardNav,
@@ -83,10 +84,11 @@ public class ResourceController {
             @RequestParam(defaultValue = "12") int size,
             @AuthenticationPrincipal UserDetails userDetails
     ) {
-        User user = currentUserService.getByEmail(userDetails.getUsername());
+        User user = userDetails != null ? currentUserService.getByEmail(userDetails.getUsername()) : null;
+        boolean effectiveLowBandwidth = lowBandwidthOnly || Boolean.TRUE.equals(lowBandwidth);
         return resourceService.searchApprovedResources(
                 q, topic, language, difficulty, format, maxDuration, maxFileSizeKb,
-                lowBandwidthOnly, requireCaptions, requireTranscripts, requireKeyboardNav,
+                effectiveLowBandwidth, requireCaptions, requireTranscripts, requireKeyboardNav,
                 minRating, sortBy, page, size, user
         );
     }

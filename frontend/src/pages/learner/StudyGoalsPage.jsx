@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import WorkspaceLayout from '../../components/WorkspaceLayout';
 import { listPublishedPaths } from '../../api/learningPathApi';
-import { createStudyGoal, getStudyGoals } from '../../api/studyPlannerApi';
+import {
+  createStudyGoal,
+  deleteStudyGoal,
+  getStudyGoals,
+  updateStudyGoal,
+} from '../../api/studyPlannerApi';
 import { getApiErrorMessage } from '../../utils/apiError';
 
 const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
@@ -13,24 +18,27 @@ function todayIso(offset = 0) {
   return d.toISOString().slice(0, 10);
 }
 
+const DEFAULT_GOAL_FORM = () => ({
+  subject: 'Java',
+  goalTitle: 'Learn Java in 30 days',
+  learningPathId: '',
+  startDate: todayIso(0),
+  endDate: todayIso(29),
+  targetDate: todayIso(29),
+  dailyMinutes: 180,
+  tutorialMinutes: 60,
+  practiceMinutes: 60,
+  projectMinutes: 60,
+  revisionMinutes: 0,
+  generateTasks: true,
+});
+
 export default function StudyGoalsPage() {
   const [goals, setGoals] = useState([]);
   const [paths, setPaths] = useState([]);
   const [selectedDays, setSelectedDays] = useState([...DAYS]);
-  const [form, setForm] = useState({
-    subject: 'Java',
-    goalTitle: 'Learn Java in 30 days',
-    learningPathId: '',
-    startDate: todayIso(0),
-    endDate: todayIso(29),
-    targetDate: todayIso(29),
-    dailyMinutes: 180,
-    tutorialMinutes: 60,
-    practiceMinutes: 60,
-    projectMinutes: 60,
-    revisionMinutes: 0,
-    generateTasks: true,
-  });
+  const [editingGoalId, setEditingGoalId] = useState(null);
+  const [form, setForm] = useState(DEFAULT_GOAL_FORM);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -55,6 +63,48 @@ export default function StudyGoalsPage() {
     );
   }
 
+  function startEditingGoal(goal) {
+    setEditingGoalId(goal.id);
+    setForm({
+      subject: goal.subject,
+      goalTitle: goal.goalTitle,
+      learningPathId: goal.learningPathId ? String(goal.learningPathId) : '',
+      startDate: goal.startDate,
+      endDate: goal.endDate,
+      targetDate: goal.targetDate,
+      dailyMinutes: goal.dailyMinutes,
+      tutorialMinutes: goal.tutorialMinutes,
+      practiceMinutes: goal.practiceMinutes,
+      projectMinutes: goal.projectMinutes,
+      revisionMinutes: goal.revisionMinutes,
+      generateTasks: false,
+    });
+    setSelectedDays(goal.preferredDays ? goal.preferredDays.split(',').filter(Boolean) : [...DAYS]);
+    setError('');
+    setSuccess('');
+  }
+
+  function resetGoalForm() {
+    setEditingGoalId(null);
+    setForm(DEFAULT_GOAL_FORM());
+    setSelectedDays([...DAYS]);
+  }
+
+  async function handleDeleteGoal(goalId) {
+    setError('');
+    setSuccess('');
+    try {
+      await deleteStudyGoal(goalId);
+      if (editingGoalId === goalId) {
+        resetGoalForm();
+      }
+      setSuccess('Study goal deleted.');
+      await loadData();
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Could not delete study goal.'));
+    }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
@@ -64,21 +114,28 @@ export default function StudyGoalsPage() {
       return;
     }
     setSubmitting(true);
+    const payload = {
+      ...form,
+      learningPathId: form.learningPathId ? Number(form.learningPathId) : null,
+      dailyMinutes: Number(form.dailyMinutes),
+      tutorialMinutes: Number(form.tutorialMinutes),
+      practiceMinutes: Number(form.practiceMinutes),
+      projectMinutes: Number(form.projectMinutes),
+      revisionMinutes: Number(form.revisionMinutes),
+      preferredDays: selectedDays.join(','),
+    };
     try {
-      await createStudyGoal({
-        ...form,
-        learningPathId: form.learningPathId ? Number(form.learningPathId) : null,
-        dailyMinutes: Number(form.dailyMinutes),
-        tutorialMinutes: Number(form.tutorialMinutes),
-        practiceMinutes: Number(form.practiceMinutes),
-        projectMinutes: Number(form.projectMinutes),
-        revisionMinutes: Number(form.revisionMinutes),
-        preferredDays: selectedDays.join(','),
-      });
-      setSuccess('Study goal saved and daily scheduled tasks generated in your Task Manager!');
+      if (editingGoalId) {
+        await updateStudyGoal(editingGoalId, payload);
+        setSuccess('Study goal updated.');
+        resetGoalForm();
+      } else {
+        await createStudyGoal(payload);
+        setSuccess('Study goal saved and daily scheduled tasks generated in your Task Manager!');
+      }
       await loadData();
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Could not create study goal.'));
+      setError(getApiErrorMessage(err, editingGoalId ? 'Could not update study goal.' : 'Could not create study goal.'));
     } finally {
       setSubmitting(false);
     }
@@ -99,7 +156,7 @@ export default function StudyGoalsPage() {
 
       <div className="op-two-col">
         <form className="op-panel" onSubmit={handleSubmit}>
-          <h2>Create New Study Goal</h2>
+          <h2>{editingGoalId ? 'Edit Study Goal' : 'Create New Study Goal'}</h2>
 
           <div className="op-field">
             <label htmlFor="goal-subject">Learning subject</label>
@@ -191,14 +248,23 @@ export default function StudyGoalsPage() {
             </div>
           </div>
 
-          <label className="op-check-label">
-            <input type="checkbox" checked={form.generateTasks} onChange={(e) => setForm({ ...form, generateTasks: e.target.checked })} />
-            <span>Automatically generate editable daily tasks for this goal</span>
-          </label>
+          {!editingGoalId && (
+            <label className="op-check-label">
+              <input type="checkbox" checked={form.generateTasks} onChange={(e) => setForm({ ...form, generateTasks: e.target.checked })} />
+              <span>Automatically generate editable daily tasks for this goal</span>
+            </label>
+          )}
 
-          <button type="submit" className="op-btn op-btn-primary op-btn-sm" disabled={submitting}>
-            {submitting ? 'Saving goal...' : 'Save Study Goal'}
-          </button>
+          <div className="op-btn-row">
+            <button type="submit" className="op-btn op-btn-primary op-btn-sm" disabled={submitting}>
+              {submitting ? 'Saving goal...' : editingGoalId ? 'Update Study Goal' : 'Save Study Goal'}
+            </button>
+            {editingGoalId && (
+              <button type="button" className="op-btn op-btn-ghost op-btn-sm" onClick={resetGoalForm}>
+                Cancel Edit
+              </button>
+            )}
+          </div>
         </form>
 
         <section className="op-panel">
@@ -222,6 +288,14 @@ export default function StudyGoalsPage() {
                     Split: {g.tutorialMinutes}m tutorial, {g.practiceMinutes}m practice, {g.projectMinutes}m project, {g.revisionMinutes}m revision
                   </p>
                   <p className="op-muted-sm">Days: {g.preferredDays}</p>
+                  <div className="op-btn-row">
+                    <button type="button" className="op-btn op-btn-outline op-btn-xs" onClick={() => startEditingGoal(g)}>
+                      Edit Goal
+                    </button>
+                    <button type="button" className="op-btn op-btn-ghost op-btn-xs" onClick={() => handleDeleteGoal(g.id)}>
+                      Delete
+                    </button>
+                  </div>
                 </article>
               ))}
             </div>

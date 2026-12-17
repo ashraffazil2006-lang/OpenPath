@@ -71,6 +71,28 @@ public class StudyPlannerController {
         return plannerService.getMyGoals(learner);
     }
 
+    @PutMapping("/goals/{id}")
+    @Operation(summary = "Edit an owned study goal")
+    public StudyGoalResponse updateGoal(
+            @PathVariable Long id,
+            @Valid @RequestBody StudyGoalRequest request,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        User learner = currentUserService.getByEmail(userDetails.getUsername());
+        return plannerService.updateGoal(id, request, learner);
+    }
+
+    @DeleteMapping("/goals/{id}")
+    @Operation(summary = "Delete an owned study goal (unlinks existing tasks safely)")
+    public MessageResponse deleteGoal(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        User learner = currentUserService.getByEmail(userDetails.getUsername());
+        plannerService.deleteGoal(id, learner);
+        return new MessageResponse("Study goal deleted.");
+    }
+
     @PostMapping("/tasks")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Create a single or recurring study task bounded by its end date")

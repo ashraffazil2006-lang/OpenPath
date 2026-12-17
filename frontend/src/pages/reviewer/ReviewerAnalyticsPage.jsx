@@ -216,6 +216,29 @@ export default function ReviewerAnalyticsPage() {
             <i className="bi bi-info-circle" aria-hidden="true"></i>
             <span>{report.sdgNote}</span>
           </div>
+
+          <section className="op-panel" aria-label="Metric Definitions">
+            <h2>Dashboard Metric Definitions (SDG 4 &amp; SDG 10)</h2>
+            <div className="op-table-wrap">
+              <table className="op-table">
+                <thead>
+                  <tr>
+                    <th>Metric</th>
+                    <th>Exact Database Definition</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Submitted Resources</td><td>All resources submitted by Contributors matching the active date, status, and topic filters.</td></tr>
+                  <tr><td>Total Accessibility Reviews</td><td>Verified 6-item checklist audits recorded by Reviewers in <code>accessibility_reviews</code>.</td></tr>
+                  <tr><td>Approved &amp; Published</td><td>Resources whose status is <code>APPROVED</code> and <code>published = true</code>; only these appear to Learners.</td></tr>
+                  <tr><td>Low-Bandwidth &amp; Accessibility Coverage</td><td>Counts of published resources verified as low-bandwidth friendly or supporting captions, transcripts, keyboard navigation, alt text, readable contrast, and accessible format.</td></tr>
+                  <tr><td>Resource Views</td><td>Distinct page-open/view events recorded in <code>resource_views</code> (never counted as learning completion).</td></tr>
+                  <tr><td>Path Enrollments / Starts</td><td>Enrollments in <code>enrollments</code> vs enrollments with <code>progressPercentage &gt; 0</code>.</td></tr>
+                  <tr><td>Steps / Paths Completed</td><td>Explicit learner-checked step completions in <code>progress_records</code> and 100% completed paths in <code>enrollments</code>.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
         </>
       )}
     </WorkspaceLayout>

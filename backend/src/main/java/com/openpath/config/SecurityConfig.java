@@ -97,6 +97,7 @@ public class SecurityConfig {
                                 "/swagger-ui/**",
                                 "/swagger-ui.html"
                         ).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/resources").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/resources").hasRole("CONTRIBUTOR")
                         .requestMatchers(HttpMethod.PUT, "/api/resources/*").hasRole("CONTRIBUTOR")
                         .requestMatchers(HttpMethod.GET, "/api/resources/mine").hasRole("CONTRIBUTOR")

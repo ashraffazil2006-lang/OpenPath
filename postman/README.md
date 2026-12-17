@@ -1,15 +1,14 @@
-# OpenPath Day 1 Postman Collection
+# OpenPath Postman Collections
 
 ## Files
 
-- `OpenPath-Day1.postman_collection.json` — All Day 1 endpoints grouped into Health, Authentication, and Role-Based Access Control (RBAC).
-- `OpenPath-Day1.postman_environment.json` — Local environment variables (`base_url`, demo emails, and token variables).
+- `OpenPath-Day1.postman_collection.json` — Day 1 Health, Auth, and RBAC test endpoints.
+- `OpenPath-Full-API.postman_collection.json` — Complete Day 1–3 API collection (Resources, Accessibility Review, Learning Paths, Enrollments, Progress, Bookmarks, Study Planner, AI Companion, Community, and SDG Reports).
+- `OpenPath-Day1.postman_environment.json` — Shared local environment (`base_url`, demo accounts, and auto-saved token variables).
 
-## How to Use in Postman
+## How to Use
 
-1. Start MySQL and the Spring Boot backend (`./scripts/start-backend.sh`).
-2. Open Postman and click **Import**.
-3. Import both `OpenPath-Day1.postman_collection.json` and `OpenPath-Day1.postman_environment.json`.
-4. Select the **OpenPath Day 1 Local** environment in the top-right dropdown.
-5. Update `contributor_password` and `reviewer_password` in your local Postman environment to match the values in your root `.env` file (`DEMO_CONTRIBUTOR_PASSWORD` and `DEMO_REVIEWER_PASSWORD`).
-6. Run the requests in order (or use **Collection Runner**). The login requests automatically save `learner_token`, `contributor_token`, `reviewer_token`, and `auth_token` into your environment.
+1. Import `OpenPath-Day1.postman_environment.json` and either collection into Postman.
+2. Select the **OpenPath Day 1 Local** environment in the top-right dropdown.
+3. Update `contributor_password` and `reviewer_password` in Postman to match your local `.env`.
+4. Run the login requests first to populate `learner_token`, `contributor_token`, and `reviewer_token`.

@@ -1,0 +1,229 @@
+{
+  "info": {
+    "_postman_id": "a6f7f2f0-1d48-4f6b-9f1a-000000000099",
+    "name": "OpenPath Complete API Collection (Day 1-3)",
+    "description": "Complete OpenPath REST API collection covering Health, Authentication, Resources, Accessibility Reviews, Learning Paths, Progress, Bookmarks, Study Planner, AI Companion, Ratings, Community, Moderation, and SDG Reports.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Health & Auth",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": { "method": "GET", "url": "{{base_url}}/api/health" }
+        },
+        {
+          "name": "Register Learner",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Asha Rao\",\n  \"email\": \"{{learner_email}}\",\n  \"password\": \"{{learner_password}}\",\n  \"preferredLanguage\": \"Telugu\"\n}" },
+            "url": "{{base_url}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Login Learner (Saves learner_token)",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": ["const d = pm.response.json(); if (d.token) pm.environment.set('learner_token', d.token);"] }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{learner_email}}\",\n  \"password\": \"{{learner_password}}\"\n}" },
+            "url": "{{base_url}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login Contributor (Saves contributor_token)",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": ["const d = pm.response.json(); if (d.token) pm.environment.set('contributor_token', d.token);"] }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{contributor_email}}\",\n  \"password\": \"{{contributor_password}}\"\n}" },
+            "url": "{{base_url}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login Reviewer (Saves reviewer_token)",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": ["const d = pm.response.json(); if (d.token) pm.environment.set('reviewer_token', d.token);"] }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{reviewer_email}}\",\n  \"password\": \"{{reviewer_password}}\"\n}" },
+            "url": "{{base_url}}/api/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Resources & Accessibility Review",
+      "item": [
+        {
+          "name": "Submit Resource (Contributor)",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": ["const d = pm.response.json(); if (d.id) pm.environment.set('resource_id', d.id);"] }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{contributor_token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Java Collections Quick Guide\",\n  \"description\": \"Accessible text tutorial covering ArrayList and HashMap.\",\n  \"topic\": \"Java\",\n  \"language\": \"English\",\n  \"difficultyLevel\": \"BEGINNER\",\n  \"format\": \"TEXT_TUTORIAL\",\n  \"estimatedDurationMinutes\": 25,\n  \"resourceUrl\": \"https://docs.oracle.com/javase/tutorial/collections/\",\n  \"fileSizeKb\": 120,\n  \"lowBandwidthFriendly\": true,\n  \"hasCaptions\": false,\n  \"hasTranscript\": true,\n  \"keyboardNavigable\": true,\n  \"altTextProvided\": true,\n  \"readableContrast\": true,\n  \"accessibleFormat\": true\n}" },
+            "url": "{{base_url}}/api/resources"
+          }
+        },
+        {
+          "name": "Pending Review Queue (Reviewer)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{reviewer_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{base_url}}/api/reviews/pending"
+          }
+        },
+        {
+          "name": "Approve Resource with Checklist (Reviewer)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{reviewer_token}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"metadataComplete\": true,\n  \"captionsStatus\": \"NOT_APPLICABLE\",\n  \"transcriptsStatus\": \"YES\",\n  \"keyboardNavigationStatus\": \"YES\",\n  \"altTextStatus\": \"YES\",\n  \"colorContrastStatus\": \"YES\",\n  \"accessibleFormatStatus\": \"YES\",\n  \"decision\": \"APPROVED\",\n  \"feedback\": \"Verified accessible format and metadata.\"\n}" },
+            "url": "{{base_url}}/api/resources/{{resource_id}}/review"
+          }
+        },
+        {
+          "name": "Search Approved Resources (Learner)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{learner_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{base_url}}/api/resources?lowBandwidthOnly=true&page=0&size=10"
+          }
+        },
+        {
+          "name": "Personalized Recommendations (Learner)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{learner_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{base_url}}/api/resources/recommendations"
+          }
+        },
+        {
+          "name": "Bookmark Resource (Learner)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{learner_token}}", "type": "string" }] },
+            "method": "POST",
+            "url": "{{base_url}}/api/resources/1/bookmarks"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Learning Paths & Progress",
+      "item": [
+        {
+          "name": "Create Learning Path (Contributor)",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": ["const d = pm.response.json(); if (d.id) pm.environment.set('path_id', d.id);"] }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{contributor_token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Postman Java Track\",\n  \"description\": \"Ordered Java roadmap created via Postman.\",\n  \"topic\": \"Java\",\n  \"language\": \"English\",\n  \"difficultyLevel\": \"BEGINNER\"\n}" },
+            "url": "{{base_url}}/api/learning-paths"
+          }
+        },
+        {
+          "name": "List Published Learning Paths",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{learner_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{base_url}}/api/learning-paths"
+          }
+        },
+        {
+          "name": "Enroll in Learning Path (Learner)",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": ["const d = pm.response.json(); if (d.id) pm.environment.set('enrollment_id', d.id); if (d.items && d.items[0]) pm.environment.set('path_item_id', d.items[0].pathItemId);"] }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{learner_token}}", "type": "string" }] },
+            "method": "POST",
+            "url": "{{base_url}}/api/learning-paths/1/enroll"
+          }
+        },
+        {
+          "name": "Complete Learning Step (Learner)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{learner_token}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"completed\": true }" },
+            "url": "{{base_url}}/api/enrollments/{{enrollment_id}}/progress/{{path_item_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Study Planner, AI Companion & Community",
+      "item": [
+        {
+          "name": "Get Learner Dashboard Analytics",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{learner_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{base_url}}/api/study-planner/analytics"
+          }
+        },
+        {
+          "name": "Ask Context-Aware AI Companion",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{learner_token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"resourceId\": 1,\n  \"pageNumber\": 1,\n  \"pageText\": \"In Java, a variable is a named container that stores a value in memory.\",\n  \"question\": \"Explain variables in simple Telugu\",\n  \"actionType\": \"EXPLAIN_PAGE\",\n  \"preferredLanguage\": \"Telugu\"\n}" },
+            "url": "{{base_url}}/api/ai/ask"
+          }
+        },
+        {
+          "name": "List Community Learning Experiences",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{learner_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{base_url}}/api/community/experiences"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Reviewer Analytics & SDG Reports",
+      "item": [
+        {
+          "name": "Accessibility & SDG Report (JSON)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{reviewer_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{base_url}}/api/reports/accessibility"
+          }
+        },
+        {
+          "name": "Export Accessibility Report (CSV)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{reviewer_token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{base_url}}/api/reports/accessibility/export"
+          }
+        }
+      ]
+    }
+  ]
+}

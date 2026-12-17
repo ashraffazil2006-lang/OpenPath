@@ -1,62 +1,30 @@
-# Business Workflow & Authentication Sequence Diagrams
+# Complete Business Workflow Diagram (OpenPath)
 
-## 1. OpenPath End-to-End Business Workflow
-
-This workflow shows how resources move from **Contributor** to **Reviewer** to **Learner** (designed on Day 1, content modules planned for Day 2).
+Shows the complete learner journey (**Discover → Plan → Learn → Practise → Track → Achieve → Share**) and the quality-gated resource review pipeline.
 
 ```mermaid
-flowchart LR
-    S1["1. Contributor Submits Resource\n(Language, level, format, size, accessibility)"]
-    S2["2. Reviewer Audits\n(Metadata + accessibility checklist)"]
-    D{"Accessible &\nComplete?"}
-    S2b["Request Corrections\n(Contributor updates resource)"]
-    S3["3. Reviewer Approves\n(Resource becomes published)"]
-    S4["4. Learner Discovers\n(Filters by language, level, low-bandwidth)"]
-    S5["5. Learner Progresses\n(Enrolls in path & completes steps)"]
-
-    S1 --> S2 --> D
-    D -- "No" --> S2b --> S2
-    D -- "Yes" --> S3 --> S4 --> S5
-```
-
----
-
-## 2. Day 1 Implemented Authentication & RBAC Flow
-
-This sequence diagram shows the **live Day 1 flow** between React, Spring Boot, and MySQL.
-
-```mermaid
-sequenceDiagram
-    actor U as User (Browser)
-    participant R as React + Axios
-    participant F as JwtAuthenticationFilter
-    participant C as AuthController / RoleTestController
-    participant S as AuthService / JwtService
-    participant DB as MySQL (users)
-
-    U->>R: Submit Registration Form
-    R->>C: POST /api/auth/register
-    C->>S: AuthService.register()
-    S->>DB: existsByEmail() & save(LEARNER + BCrypt hash)
-    DB-->>S: Saved User
-    S-->>C: 201 Created (UserResponse, no passwordHash)
-    C-->>R: Redirect to /login
-
-    U->>R: Submit Login Form
-    R->>C: POST /api/auth/login
-    C->>S: AuthenticationManager + JwtService.generateToken()
-    S->>DB: findByEmail() & verify BCrypt hash
-    DB-->>S: User + Role
-    S-->>R: 200 OK (JWT + UserResponse)
-    R->>R: Save token in localStorage & redirect to role dashboard
-
-    U->>R: Click "Check access" on Dashboard
-    R->>F: GET /api/test/reviewer (Authorization: Bearer JWT)
-    F->>S: Validate JWT signature & load UserDetails
-    F->>C: SecurityContext populated with ROLE_*
-    alt Role matches @PreAuthorize
-        C-->>R: 200 OK (Allowed)
-    else Role does not match
-        C-->>R: 403 Forbidden (Denied)
+flowchart TB
+    subgraph QualityGate["1. Content Quality & Accessibility Pipeline"]
+        C1["Contributor submits resource\n(status = PENDING_REVIEW, published = false)"]
+        R1["Reviewer inspects metadata & 6-item accessibility checklist\n(Captions, Transcripts, Keyboard, Alt Text, Contrast, Format)"]
+        D1{"Approved & metadataComplete?"}
+        C2["CHANGES_REQUESTED / Notification sent\nContributor edits & resubmits"]
+        P1["APPROVED & published = true\nVisible in Learner Discovery & Path Builder"]
+        C1 --> R1 --> D1
+        D1 -- "No" --> C2 --> C1
+        D1 -- "Yes" --> P1
     end
+
+    subgraph LearnerJourney["2. Complete Learner Journey"]
+        J1["Discover: Search, Filter & Rule-Based Recommendations"]
+        J2["Plan: Set Study Goals, Recurring Tasks & Daily Split"]
+        J3["Learn: Enroll in Learning Paths + PDF.js Reader + AI Companion"]
+        J4["Practise: Complete Practice Steps & Log Study Sessions"]
+        J5["Track: 7 Real-Data Dashboard Graphs & 30-Day Heatmap"]
+        J6["Achieve: 100% Path Completion & Streaks"]
+        J7["Share: Rate Resources, Post Experience & 'Use This Study Plan'"]
+        J1 --> J2 --> J3 --> J4 --> J5 --> J6 --> J7
+    end
+
+    P1 --> J1
 ```

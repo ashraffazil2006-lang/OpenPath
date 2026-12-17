@@ -1,6 +1,6 @@
-# Use-Case Diagram (OpenPath)
+# Standard UML Use-Case Diagram (OpenPath)
 
-This diagram shows the actors and use cases for OpenPath, clearly distinguishing **Day 1 (implemented)** from **Day 2 (planned)**.
+Rendered as a clean SVG/HTML-free standard UML Use-Case diagram using **solid ovals** (`((Use Case))` in Mermaid) inside the `OpenPath System` boundary, with three primary actors (`Learner`, `Content Contributor`, `Content Reviewer`).
 
 ```mermaid
 flowchart LR
@@ -9,56 +9,49 @@ flowchart LR
     Contributor["Content Contributor (CONTRIBUTOR)"]
     Reviewer["Content Reviewer (REVIEWER)"]
 
-    subgraph Day1["Day 1 Implemented Use Cases"]
-        UC1["UC-1: View Landing Page & Workflow"]
-        UC2["UC-2: Register Learner Account"]
-        UC3["UC-3: Sign In with Email & Password (JWT)"]
-        UC4["UC-4: View Verified Profile (/api/auth/me)"]
-        UC5["UC-5: Access Role-Specific Dashboard"]
-        UC6["UC-6: Verify Role Access Check (/api/test/*)"]
-    end
-
-    subgraph Day2["Day 2 Planned Use Cases"]
-        UC7["UC-7: Search & Filter Accessible Resources"]
-        UC8["UC-8: Bookmark Resources & Enroll in Paths"]
-        UC9["UC-9: Track Completed Learning Steps"]
-        UC10["UC-10: Submit Resource with Accessibility Metadata"]
-        UC11["UC-11: Create Ordered Learning Paths"]
-        UC12["UC-12: Review Queue & Accessibility Checklist"]
-        UC13["UC-13: Approve or Request Corrections"]
-        UC14["UC-14: View Learning-Access Analytics"]
+    subgraph System["OpenPath Inclusive Learning Access Platform"]
+        UC1(("Register Learner Account"))
+        UC2(("Sign In with JWT"))
+        UC3(("Search & Filter Approved Resources"))
+        UC4(("Set Language & Accessibility Preferences"))
+        UC5(("Read PDF & Ask AI Companion"))
+        UC6(("Bookmark Resources & Save Notes"))
+        UC7(("Enroll & Track Learning Path Progress"))
+        UC8(("Manage Study Goals, Tasks & Sessions"))
+        UC9(("View Personal Analytics & Graphs"))
+        UC10(("Rate & Review Resources"))
+        UC11(("Share Experience & Adopt Study Plan"))
+        UC12(("Submit & Resubmit Resources"))
+        UC13(("Build Learning Paths & Prerequisites"))
+        UC14(("View Reviewer Feedback & Ratings"))
+        UC15(("Audit 6-Item Accessibility Checklist"))
+        UC16(("Approve or Request Corrections"))
+        UC17(("View SDG Analytics & Export CSV"))
+        UC18(("Moderate Reported Content"))
     end
 
     Guest --> UC1
     Guest --> UC2
 
+    Learner --> UC2
     Learner --> UC3
     Learner --> UC4
     Learner --> UC5
     Learner --> UC6
-    Learner -. "Day 2" .-> UC7
-    Learner -. "Day 2" .-> UC8
-    Learner -. "Day 2" .-> UC9
+    Learner --> UC7
+    Learner --> UC8
+    Learner --> UC9
+    Learner --> UC10
+    Learner --> UC11
 
-    Contributor --> UC3
-    Contributor --> UC4
-    Contributor --> UC5
-    Contributor --> UC6
-    Contributor -. "Day 2" .-> UC10
-    Contributor -. "Day 2" .-> UC11
+    Contributor --> UC2
+    Contributor --> UC12
+    Contributor --> UC13
+    Contributor --> UC14
 
-    Reviewer --> UC3
-    Reviewer --> UC4
-    Reviewer --> UC5
-    Reviewer --> UC6
-    Reviewer -. "Day 2" .-> UC12
-    Reviewer -. "Day 2" .-> UC13
-    Reviewer -. "Day 2" .-> UC14
+    Reviewer --> UC2
+    Reviewer --> UC15
+    Reviewer --> UC16
+    Reviewer --> UC17
+    Reviewer --> UC18
 ```
-
-## Summary of Actor Permissions
-
-- **Guest Visitor:** Can browse the landing page and register a new `LEARNER` account.
-- **Learner:** Signs in to `/dashboard/learner`, verifies role access, and (in Day 2) discovers resources, bookmarks them, enrolls in paths, and tracks progress.
-- **Content Contributor:** Provisioned via `.env` on Day 1 (`DemoAccountInitializer`), signs in to `/dashboard/contributor`, and (in Day 2) submits resources and creates learning paths.
-- **Content Reviewer:** Provisioned via `.env` on Day 1 (`DemoAccountInitializer`), signs in to `/dashboard/reviewer`, and (in Day 2) audits accessibility metadata, approves/rejects submissions, and views analytics.

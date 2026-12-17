@@ -1,135 +1,85 @@
-# Initial REST API Plan
+# OpenPath Complete REST API Reference
 
 Base URL (local development): `http://localhost:8080`
 Interactive Swagger UI: `http://localhost:8080/swagger-ui.html`
 OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 
-All error responses use a consistent JSON format from `GlobalExceptionHandler` (`ApiError`):
-
-```json
-{
-  "timestamp": "2026-12-17T13:25:00",
-  "status": 400,
-  "error": "Validation failed",
-  "message": "Please correct the highlighted fields.",
-  "fieldErrors": {
-    "email": "Please enter a valid email address."
-  }
-}
-```
+All error responses use `ApiError` JSON (`400` Validation, `401` Unauthorized, `403` Forbidden, `404` Not Found, `409` Conflict, `422` Business Rule Violation, `500` Internal Server Error).
 
 ---
 
-## Part A: Implemented on Day 1 (Live & Tested)
+## 1. Health & Authentication (`HealthController`, `AuthController`, `RoleTestController`)
 
-### 1. Health Endpoint (`HealthController`)
-
-| Method | Endpoint | Auth | Description | Responses |
-| --- | --- | --- | --- | --- |
-| `GET` | `/api/health` | Public | Executes `SELECT 1` on MySQL and reports API + DB status. | `200 OK` (`UP`), `503 Service Unavailable` (`DOWN`) |
-
-Example `200 OK` response:
-
-```json
-{
-  "status": "UP",
-  "service": "OpenPath API",
-  "database": "UP",
-  "timestamp": "2026-12-17T13:25:55.654316"
-}
-```
-
----
-
-### 2. Authentication Endpoints (`AuthController`)
-
-| Method | Endpoint | Auth | Description | Responses |
-| --- | --- | --- | --- | --- |
-| `POST` | `/api/auth/register` | Public | Registers a new user. Always assigns `LEARNER` role on the server and hashes password with BCrypt. | `201 Created`, `400 Bad Request`, `409 Conflict` |
-| `POST` | `/api/auth/login` | Public | Authenticates email + password and returns a signed HS256 JWT + user profile. | `200 OK`, `400 Bad Request`, `401 Unauthorized` |
-| `GET` | `/api/auth/me` | Bearer JWT | Returns the authenticated user's profile (`UserResponse`, no password hash). | `200 OK`, `401 Unauthorized` |
-
-#### `POST /api/auth/register` Request Body (`RegisterRequest`)
-
-```json
-{
-  "name": "Asha Rao",
-  "email": "asha@example.com",
-  "password": "StrongPass123",
-  "preferredLanguage": "Telugu"
-}
-```
-
-Validation rules:
-- `name`: required, 2–100 characters
-- `email`: required, valid email, max 150 characters (stored trimmed & lowercase)
-- `password`: required, 8–72 characters
-- `preferredLanguage`: optional, max 50 characters (defaults to `"English"` if blank/null)
-
-#### `POST /api/auth/login` Request Body (`LoginRequest`)
-
-```json
-{
-  "email": "asha@example.com",
-  "password": "StrongPass123"
-}
-```
-
-#### `POST /api/auth/login` Response Body (`AuthResponse`)
-
-```json
-{
-  "token": "<jwt-header>.<jwt-payload>.<jwt-signature>",
-  "tokenType": "Bearer",
-  "expiresInMs": 86400000,
-  "user": {
-    "id": 1,
-    "name": "Asha Rao",
-    "email": "asha@example.com",
-    "role": "LEARNER",
-    "preferredLanguage": "Telugu",
-    "createdAt": "2026-12-17T12:58:48.898034"
-  }
-}
-```
-
----
-
-### 3. Role-Based Authorization Test Endpoints (`RoleTestController`)
-
-| Method | Endpoint | Required Role | Responses |
+| Method | Endpoint | Auth | Description |
 | --- | --- | --- | --- |
-| `GET` | `/api/test/authenticated` | Any valid JWT | `200 OK`, `401 Unauthorized` |
-| `GET` | `/api/test/learner` | `ROLE_LEARNER` | `200 OK`, `401`, `403 Forbidden` |
-| `GET` | `/api/test/contributor` | `ROLE_CONTRIBUTOR` | `200 OK`, `401`, `403 Forbidden` |
-| `GET` | `/api/test/reviewer` | `ROLE_REVIEWER` | `200 OK`, `401`, `403 Forbidden` |
+| `GET` | `/api/health` | Public | Runs `SELECT 1` on MySQL and returns API + DB status (`200` / `503`). |
+| `POST` | `/api/auth/register` | Public | Creates a `LEARNER` account (`201`, `400`, `409`). Server ignores any client role field. |
+| `POST` | `/api/auth/login` | Public | Returns signed HS256 JWT + `UserResponse` (`200`, `401`). |
+| `GET` | `/api/auth/me` | Bearer JWT | Returns current authenticated user profile (`200`, `401`). |
+| `GET` | `/api/test/{authenticated\|learner\|contributor\|reviewer}` | Role-based | Live RBAC verification endpoints (`200` / `403`). |
 
 ---
 
-## Part B: Planned REST API Endpoints (Day 2 Roadmap — Not Yet Implemented)
+## 2. Resource Catalogue & Accessibility Review (`ResourceController`, `ReviewQueueController`, `BookmarkController`)
 
-> The endpoints below are part of the Day 1 architectural plan for Day 2 implementation.
-
-### 4. Resource Submission & Review Workflow (Day 2)
-
-| Method | Endpoint | Role | Planned Purpose |
+| Method | Endpoint | Role | Description |
 | --- | --- | --- | --- |
-| `POST` | `/api/resources` | `CONTRIBUTOR` | Submit a new resource with language, level, format, duration, file size, URL, and accessibility metadata (`PENDING_REVIEW`). |
-| `GET` | `/api/resources/mine` | `CONTRIBUTOR` | List resources submitted by the current contributor and view reviewer feedback. |
-| `PUT` | `/api/resources/{id}` | `CONTRIBUTOR` | Update a resource after corrections are requested. |
-| `GET` | `/api/reviews/pending` | `REVIEWER` | View the queue of pending resources waiting for accessibility verification. |
-| `POST` | `/api/reviews/{resourceId}/decision` | `REVIEWER` | Submit accessibility checklist results and either `APPROVE` or `REQUEST_CORRECTIONS`. |
+| `POST` | `/api/resources` | `CONTRIBUTOR` | Submit resource with metadata & accessibility flags (`201`, `status=PENDING_REVIEW`, `published=false`). |
+| `PUT` | `/api/resources/{id}` | `CONTRIBUTOR` (Owner) | Edit and resubmit resource (`status=PENDING_REVIEW`, `published=false`). |
+| `GET` | `/api/resources/mine` | `CONTRIBUTOR` | List contributor's own submissions. |
+| `GET` | `/api/resources` | Authenticated | Search, filter (`q`, `topic`, `language`, `difficulty`, `format`, `maxDuration`, `maxFileSizeKb`, `lowBandwidthOnly`, `requireCaptions`, `requireTranscripts`, `requireKeyboardNav`, `minRating`), sort, and paginate approved resources. |
+| `GET` | `/api/resources/recommendations` | `LEARNER` | Rule-based personalized recommendations with explicit match reasons. |
+| `GET` | `/api/resources/{id}` | Authenticated | View resource detail, latest reviewer audit, alternative resources, and record a view event. |
+| `PATCH` | `/api/resources/{id}/review` | `REVIEWER` | Submit 6-item accessibility checklist + decision (`APPROVED` / `CHANGES_REQUESTED` / `REJECTED`). Blocks self-review (`403`) and incomplete metadata approval (`422`). |
+| `GET` | `/api/resources/{id}/reviews` | Authenticated | View accessibility review history. |
+| `GET` | `/api/reviews/pending` & `/api/reviews/queue` | `REVIEWER` | Inspect pending and filtered review queues. |
+| `POST` / `DELETE` | `/api/resources/{id}/bookmarks` | `LEARNER` | Add (`201` / `409` duplicate) or remove (`200`) bookmark. |
+| `GET` | `/api/bookmarks` | `LEARNER` | List bookmarked resources. |
 
-### 5. Learner Discovery, Bookmarks & Learning Paths (Day 2)
+---
 
-| Method | Endpoint | Role | Planned Purpose |
+## 3. Learning Paths & Progress (`LearningPathController`, `EnrollmentController`)
+
+| Method | Endpoint | Role | Description |
 | --- | --- | --- | --- |
-| `GET` | `/api/resources` | `LEARNER` (or Authenticated) | Search & filter approved/published resources by topic, language, level, format, captions, and low-bandwidth flag. |
-| `POST` | `/api/bookmarks/{resourceId}` | `LEARNER` | Bookmark a resource for later study. |
-| `DELETE` | `/api/bookmarks/{resourceId}` | `LEARNER` | Remove a bookmark. |
-| `GET` | `/api/bookmarks` | `LEARNER` | List the learner's bookmarked resources. |
-| `POST` | `/api/paths` | `CONTRIBUTOR` | Create an ordered learning path from approved resources (validating no circular prerequisites). |
-| `GET` | `/api/paths` | Authenticated | Browse available learning paths. |
-| `POST` | `/api/paths/{pathId}/enroll` | `LEARNER` | Enroll in a learning path. |
-| `POST` | `/api/paths/{pathId}/steps/{stepId}/complete` | `LEARNER` | Mark a learning step as completed and update progress percentage. |
-| `GET` | `/api/analytics/access` | `REVIEWER` | View accessibility coverage and completion analytics (separating views from completions). |
+| `POST` | `/api/learning-paths` | `CONTRIBUTOR` | Create structured learning path (`201`). |
+| `GET` | `/api/learning-paths` & `/api/learning-paths/{id}` | Authenticated | List or view learning paths & ordered steps. |
+| `GET` | `/api/learning-paths/mine` | `CONTRIBUTOR` | List contributor's created paths. |
+| `POST` | `/api/learning-paths/{id}/items` | `CONTRIBUTOR` (Owner) | Add ordered approved resource step (`422` if unapproved or cross-path prerequisite). |
+| `PATCH` | `/api/learning-paths/{id}/items/{itemId}/prerequisite` | `CONTRIBUTOR` (Owner) | Update prerequisite (`422` on self-link or cycle). |
+| `DELETE` | `/api/learning-paths/{id}/items/{itemId}` | `CONTRIBUTOR` (Owner) | Delete step (`422` if another step depends on it). |
+| `POST` | `/api/learning-paths/{id}/enroll` | `LEARNER` | Enroll in learning path (`201`, `409` duplicate). |
+| `GET` | `/api/enrollments/me` & `/api/enrollments/{id}` | `LEARNER` (Owner) | View enrollment & step completion status. |
+| `PATCH` | `/api/enrollments/{id}/progress/{itemId}` | `LEARNER` (Owner) | Complete/uncomplete step (`403` non-owner, `422` missing prerequisite). |
+
+---
+
+## 4. Study Planner, Analytics, Preferences & Notifications (`StudyPlannerController`, `PreferenceAndNotificationController`)
+
+| Method | Endpoint | Role | Description |
+| --- | --- | --- | --- |
+| `POST` / `GET` | `/api/study-planner/goals` | `LEARNER` | Create/list study goals and daily allocation. |
+| `POST` / `GET` | `/api/study-planner/tasks` | `LEARNER` | Create single/recurring tasks (bounded by end date) & list tasks. |
+| `PUT` / `DELETE` | `/api/study-planner/tasks/{id}` | `LEARNER` (Owner) | Edit or delete owned study task. |
+| `PATCH` | `/api/study-planner/tasks/{id}/status` | `LEARNER` (Owner) | Toggle `PENDING` / `COMPLETED` / `MISSED`. |
+| `PATCH` | `/api/study-planner/tasks/{id}/reschedule` | `LEARNER` (Owner) | Reschedule incomplete task (`422` past recurrence end date). |
+| `POST` / `GET` | `/api/study-planner/sessions` | `LEARNER` | Log or list actual study sessions (kept separate from planned time). |
+| `GET` | `/api/study-planner/analytics` | `LEARNER` | Real-database KPIs and 7 chart datasets for Learner Dashboard. |
+| `GET` / `PUT` | `/api/preferences` | `LEARNER` | Read/update language, format, accessibility, and reminder preferences. |
+| `GET` / `PATCH` | `/api/notifications` & `/read`, `/read-all` | Authenticated | Read and mark notifications read. |
+
+---
+
+## 5. AI Companion, Notes, Ratings, Community & Reviewer Reports
+
+| Method | Endpoint | Role | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/ai/ask` | `LEARNER` | Context-aware AI Companion (uses `AI_API_KEY` on backend or transparent local study helper). |
+| `POST` / `GET` / `DELETE` | `/api/notes`, `/api/notes/{id}` | `LEARNER` | Save, list, and delete personal study notes. |
+| `POST` / `GET` | `/api/resources/{id}/ratings` | `LEARNER` (POST) / Auth (GET) | Submit/edit multi-criteria rating (`422` without engagement) or list reviews. |
+| `GET` | `/api/contributor/ratings` | `CONTRIBUTOR` | View learner ratings on owned resources. |
+| `GET` / `POST` | `/api/community/experiences` | Auth / `LEARNER` | Search or share peer learning experiences. |
+| `POST` | `/api/community/experiences/{id}/{helpful\|bookmark\|adopt}` | `LEARNER` | Toggle helpful/bookmark or **Use This Study Plan** into Study Planner. |
+| `POST` | `/api/reports` | Authenticated | Report inappropriate rating, experience, or resource. |
+| `GET` / `PATCH` | `/api/moderation/reports`, `/api/moderation/reports/{id}` | `REVIEWER` | Review and dismiss/hide reported content. |
+| `GET` | `/api/reports/accessibility` & `/export` | `REVIEWER` | Filtered SDG 4 & SDG 10 analytics JSON and CSV download. |

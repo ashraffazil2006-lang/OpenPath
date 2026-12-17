@@ -1,46 +1,41 @@
-# System Architecture Diagram (Day 1)
-
-This diagram illustrates the three-tier architecture implemented on Day 1: React SPA (`:5173`), Spring Boot REST API (`:8080`), and MySQL (`openpath_db`).
+# System Architecture Diagram (OpenPath — Complete Platform)
 
 ```mermaid
 flowchart TB
-    subgraph Client["Frontend - React 19 + Vite (localhost:5173)"]
-        Pages["Pages: Landing, Register, Login, Dashboards"]
-        AuthCtx["AuthContext (localStorage JWT + user)"]
-        Guard["ProtectedRoute (Role Check)"]
-        Axios["axiosClient (Adds Authorization: Bearer JWT)"]
+    subgraph Client["Frontend — React 19 + Vite (localhost:5173)"]
+        Pages["Pages: Landing, Auth, Learner (12 views), Contributor (6 views), Reviewer (6 views)"]
+        Reader["PdfReaderWithAi (PDF.js Canvas + Page Text + AI Sidebar)"]
+        Charts["Recharts Dashboards (7 Learner Graphs + Reviewer SDG Charts)"]
+        AuthCtx["AuthContext (JWT + User in localStorage)"]
+        Axios["axiosClient (Attaches Authorization: Bearer JWT)"]
+        Pages --> Reader
+        Pages --> Charts
         Pages --> AuthCtx
-        Pages --> Guard
         Pages --> Axios
     end
 
-    subgraph Backend["Backend - Spring Boot 3.5 (localhost:8080)"]
-        CORS["CORS Filter (allows localhost:5173)"]
+    subgraph Backend["Backend — Spring Boot 3.5 + Java 17+ (localhost:8080)"]
+        CORS["CORS Filter (CORS_ALLOWED_ORIGINS)"]
         JwtFilter["JwtAuthenticationFilter (OncePerRequestFilter)"]
-        SecConfig["SecurityConfig (Stateless + @EnableMethodSecurity)"]
-        Controllers["Controllers: AuthController, RoleTestController, HealthController"]
-        ExHandler["GlobalExceptionHandler (Consistent ApiError JSON)"]
-        Service["AuthService + JwtService + BCryptPasswordEncoder"]
-        Repo["UserRepository (Spring Data JPA)"]
+        SecConfig["SecurityConfig (Stateless + @EnableMethodSecurity + BCrypt)"]
+        Controllers["Controllers: Auth, Health, Resource, ReviewQueue, LearningPath, Enrollment, Bookmark, PreferenceAndNotification, StudyPlanner, RatingAndModeration, Community, AiCompanion, Report"]
+        Services["Services: AuthService, ResourceService, LearningPathService, StudyPlannerService, AnalyticsReportService, RatingAndModerationService, CommunityService, AiCompanionService, NotificationService"]
+        ExHandler["GlobalExceptionHandler (400 / 401 / 403 / 404 / 409 / 422 / 500 JSON)"]
+        Repos["Spring Data JPA Repositories (20 repositories)"]
 
-        CORS --> JwtFilter
-        JwtFilter --> SecConfig
-        SecConfig --> Controllers
-        Controllers --> Service
+        CORS --> JwtFilter --> SecConfig --> Controllers --> Services --> Repos
         Controllers -. errors .-> ExHandler
-        Service --> Repo
     end
 
-    subgraph Database["Database - MySQL 8+ (openpath_db)"]
-        UsersTbl["users table (id, name, email, password_hash, role, preferred_language, timestamps)"]
+    subgraph ExternalAI["Optional AI Provider (Backend Only)"]
+        LLM["AI_API_URL (uses AI_API_KEY from .env; falls back cleanly to transparent Offline Study Helper when blank)"]
+    end
+
+    subgraph Database["Database — MySQL 8+ (127.0.0.1:3307 / openpath_db, Flyway V1-V3)"]
+        Tables["20 Domain Tables + flyway_schema_history\n(users, learning_resources, accessibility_reviews, learning_paths, path_items,\nenrollments, progress_records, bookmarks, learner_preferences, notifications,\nresource_views, study_goals, study_tasks, study_sessions, resource_ratings,\nlearning_experiences, helpful_votes, experience_bookmarks, resource_reports, personal_notes)"]
     end
 
     Axios -- "HTTP JSON + Bearer JWT" --> CORS
-    Repo -- "JDBC / Hibernate" --> UsersTbl
+    Services -- "HTTPS (only if AI_API_KEY set)" --> LLM
+    Repos -- "JDBC / Hibernate (ddl-auto: validate)" --> Tables
 ```
-
-## Key Architectural Choices
-
-1. **Stateless Security:** `SessionCreationPolicy.STATELESS` means Spring Boot stores no server-side HTTP session; every protected request carries its signed JWT.
-2. **Layered Backend:** `Controller -> Service -> Repository -> MySQL` keeps HTTP handling, business rules, and database queries cleanly separated.
-3. **Environment-Driven Secrets:** `application.yml` reads `DB_PASSWORD`, `JWT_SECRET`, and demo staff credentials from `.env` instead of hardcoding secrets in source code.

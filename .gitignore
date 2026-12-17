@@ -24,6 +24,9 @@ frontend/*.log
 .DS_Store
 .idea/
 .vscode/
+.classpath
+.project
+.settings/
 *.iml
 *.swp
 

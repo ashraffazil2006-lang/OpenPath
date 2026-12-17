@@ -50,6 +50,26 @@ public class GlobalExceptionHandler {
         return buildError(HttpStatus.CONFLICT, "Email already registered", exception.getMessage(), null);
     }
 
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ApiError> handleResourceNotFound(ResourceNotFoundException exception) {
+        return buildError(HttpStatus.NOT_FOUND, "Not found", exception.getMessage(), null);
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ApiError> handleConflict(ConflictException exception) {
+        return buildError(HttpStatus.CONFLICT, "Conflict", exception.getMessage(), null);
+    }
+
+    @ExceptionHandler(ForbiddenOperationException.class)
+    public ResponseEntity<ApiError> handleForbiddenOperation(ForbiddenOperationException exception) {
+        return buildError(HttpStatus.FORBIDDEN, "Forbidden", exception.getMessage(), null);
+    }
+
+    @ExceptionHandler(BusinessRuleException.class)
+    public ResponseEntity<ApiError> handleBusinessRule(BusinessRuleException exception) {
+        return buildError(HttpStatus.UNPROCESSABLE_ENTITY, "Business rule violation", exception.getMessage(), null);
+    }
+
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ApiError> handleBadCredentials(BadCredentialsException exception) {
         // We do not reveal whether the email or the password was wrong.

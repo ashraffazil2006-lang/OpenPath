@@ -97,6 +97,14 @@ public class SecurityConfig {
                                 "/swagger-ui/**",
                                 "/swagger-ui.html"
                         ).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/resources").hasRole("CONTRIBUTOR")
+                        .requestMatchers(HttpMethod.PUT, "/api/resources/*").hasRole("CONTRIBUTOR")
+                        .requestMatchers(HttpMethod.GET, "/api/resources/mine").hasRole("CONTRIBUTOR")
+                        .requestMatchers(HttpMethod.PATCH, "/api/resources/*/review").hasRole("REVIEWER")
+                        .requestMatchers("/api/reviews/**", "/api/reports/accessibility/**", "/api/moderation/**").hasRole("REVIEWER")
+                        .requestMatchers(HttpMethod.POST, "/api/learning-paths").hasRole("CONTRIBUTOR")
+                        .requestMatchers(HttpMethod.POST, "/api/learning-paths/*/enroll").hasRole("LEARNER")
+                        .requestMatchers("/api/enrollments/**", "/api/study-planner/**", "/api/ai/**", "/api/notes/**").hasRole("LEARNER")
                         .anyRequest().authenticated())
                 // Check the JWT before Spring Security's normal username/password filter.
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

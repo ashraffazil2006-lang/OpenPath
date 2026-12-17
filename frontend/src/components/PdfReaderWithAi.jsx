@@ -32,6 +32,7 @@ export default function PdfReaderWithAi({ resource, onNoteSaved }) {
   const [numPages, setNumPages] = useState(0);
   const [pageNumber, setPageNumber] = useState(1);
   const [pageText, setPageText] = useState('');
+  const [pageRendering, setPageRendering] = useState(false);
   const [selectedText, setSelectedText] = useState('');
   const [pdfError, setPdfError] = useState('');
   const [pdfLoading, setPdfLoading] = useState(false);
@@ -97,6 +98,7 @@ export default function PdfReaderWithAi({ resource, onNoteSaved }) {
     }
 
     async function renderPage() {
+      setPageRendering(true);
       try {
         const page = await pdfDoc.getPage(pageNumber);
         const viewport = page.getViewport({ scale: 1.3 });
@@ -115,6 +117,10 @@ export default function PdfReaderWithAi({ resource, onNoteSaved }) {
       } catch (err) {
         if (!cancelled) {
           setPdfError('Failed to render this PDF page.');
+        }
+      } finally {
+        if (!cancelled) {
+          setPageRendering(false);
         }
       }
     }
@@ -296,7 +302,7 @@ export default function PdfReaderWithAi({ resource, onNoteSaved }) {
                   key={item.key}
                   type="button"
                   className="op-chip-btn"
-                  disabled={aiLoading}
+                  disabled={aiLoading || pageRendering}
                   onClick={() => {
                     setActionType(item.key);
                     setQuestion(item.question);
@@ -324,8 +330,8 @@ export default function PdfReaderWithAi({ resource, onNoteSaved }) {
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
               />
-              <button type="submit" className="op-btn op-btn-primary op-btn-sm" disabled={aiLoading}>
-                {aiLoading ? 'Thinking...' : 'Ask AI Companion'}
+              <button type="submit" className="op-btn op-btn-primary op-btn-sm" disabled={aiLoading || pageRendering}>
+                {aiLoading ? 'Thinking...' : pageRendering ? 'Reading page...' : 'Ask AI Companion'}
               </button>
             </form>
 

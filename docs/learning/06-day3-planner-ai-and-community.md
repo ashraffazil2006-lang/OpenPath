@@ -41,11 +41,12 @@ This guide explains the Day 3 innovations in simple English based on the actual 
 1. **PDF.js on the Left (`PdfReaderWithAi.jsx`):**
    - Loads the PDF using `pdfjs-dist` with local worker `/pdf.worker.min.mjs`.
    - Renders the current page onto `<canvas>` and extracts that page's text using `page.getTextContent()`.
-   - Also captures any text highlighted by the learner (`window.getSelection()`).
-2. **Spring Boot Backend (`AiCompanionService.java`):**
-   - Reads `AI_API_KEY`, `AI_API_URL`, and `AI_MODEL` from `.env` on the server (React **never** sees `AI_API_KEY`).
-   - If `AI_API_KEY` is configured, it calls the AI provider over HTTPS from Java `HttpClient` using only the current page context and learner's target language.
-   - If `AI_API_KEY` is empty, `liveAi = false` and `modeLabel = "Offline Study Helper (No AI_API_KEY configured)"` is returned and displayed transparently on screen.
+   - Captures any text highlighted by the learner (`window.getSelection()`) and keeps the recent conversation turns in `chatHistory` (sent as `history` in `AiCompanionRequest`).
+2. **Spring Boot Backend (`AiCompanionService.java`, `AiCompanionRequest.java`):**
+   - Reads `AI_API_KEY`, `AI_API_URL`, and `AI_MODEL` from `.env` via `application.yml` (`app.ai.*`) on the server — React **never** sees `AI_API_KEY`.
+   - Supports any **OpenAI-compatible Chat Completions endpoint** (such as Google Gemini at `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` with `gemini-2.5-flash`, or OpenAI at `https://api.openai.com/v1/chat/completions` with `gpt-4o-mini`).
+   - When `AI_API_KEY` is configured, `callExternalAiProvider()` uses Java's built-in `HttpClient` to `POST` a JSON payload containing the `system` prompt, up to the last 6 `history` turns, and the current page context + question. It returns `liveAi = true`.
+   - If `AI_API_KEY` is empty (or the external provider is temporarily unreachable), it transparently falls back to `buildTransparentOfflineHelperResponse()` with `liveAi = false` and an explicit `Offline Study Helper` label so users are never misled.
 3. **Private Notes (`PersonalNote.java`):** Learners can click **Save to Personal Notes** to persist explanations in `personal_notes`.
 
 ---

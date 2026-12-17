@@ -42,6 +42,7 @@ export default function PdfReaderWithAi({ resource, onNoteSaved }) {
   const [question, setQuestion] = useState('');
   const [actionType, setActionType] = useState('EXPLAIN_PAGE');
   const [aiResponse, setAiResponse] = useState(null);
+  const [chatHistory, setChatHistory] = useState([]);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
   const [noteStatus, setNoteStatus] = useState('');
@@ -56,6 +57,9 @@ export default function PdfReaderWithAi({ resource, onNoteSaved }) {
     setPageNumber(1);
     setPageText('');
     setPdfError('');
+    setAiResponse(null);
+    setChatHistory([]);
+    setAiError('');
 
     if (!isPdfUrl) {
       setPageText(
@@ -141,6 +145,11 @@ export default function PdfReaderWithAi({ resource, onNoteSaved }) {
   async function runAiQuery(customAction, customQuestion) {
     const finalAction = customAction || actionType;
     const finalQuestion = (customQuestion || question || 'Explain this page clearly.').trim();
+    const recentHistory = chatHistory.slice(-6).map((turn) => ({
+      role: turn.role,
+      content: turn.content,
+    }));
+
     setAiError('');
     setNoteStatus('');
     setAiLoading(true);
@@ -153,8 +162,14 @@ export default function PdfReaderWithAi({ resource, onNoteSaved }) {
         question: finalQuestion,
         actionType: finalAction,
         preferredLanguage,
+        history: recentHistory,
       });
       setAiResponse(data);
+      setChatHistory((prev) => [
+        ...prev,
+        { role: 'user', content: finalQuestion, pageNumber },
+        { role: 'assistant', content: data.answer, pageNumber, modeLabel: data.modeLabel, liveAi: data.liveAi },
+      ]);
     } catch (err) {
       setAiError(getApiErrorMessage(err, 'Unable to reach AI Companion.'));
     } finally {
@@ -330,12 +345,43 @@ export default function PdfReaderWithAi({ resource, onNoteSaved }) {
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
               />
-              <button type="submit" className="op-btn op-btn-primary op-btn-sm" disabled={aiLoading || pageRendering}>
-                {aiLoading ? 'Thinking...' : pageRendering ? 'Reading page...' : 'Ask AI Companion'}
-              </button>
+              <div className="op-btn-row">
+                <button type="submit" className="op-btn op-btn-primary op-btn-sm" disabled={aiLoading || pageRendering}>
+                  {aiLoading ? 'Thinking...' : pageRendering ? 'Reading page...' : 'Ask AI Companion'}
+                </button>
+                {chatHistory.length > 0 && (
+                  <button
+                    type="button"
+                    className="op-btn op-btn-ghost op-btn-sm"
+                    onClick={() => {
+                      setChatHistory([]);
+                      setAiResponse(null);
+                      setNoteStatus('');
+                    }}
+                  >
+                    Clear chat ({Math.floor(chatHistory.length / 2)})
+                  </button>
+                )}
+              </div>
             </form>
 
             {aiError && <div className="op-alert op-alert-danger" role="alert">{aiError}</div>}
+
+            {chatHistory.length > 2 && (
+              <details className="op-subcard">
+                <summary className="op-muted-sm">
+                  Previous turns in this conversation ({Math.floor((chatHistory.length - 2) / 2)})
+                </summary>
+                <div className="op-stack" style={{ marginTop: '8px' }}>
+                  {chatHistory.slice(0, -2).map((turn, idx) => (
+                    <div key={`${turn.role}-${idx}`} className="op-muted-sm">
+                      <strong>{turn.role === 'user' ? `You (p.${turn.pageNumber})` : 'AI Companion'}:</strong>{' '}
+                      {turn.content.length > 280 ? `${turn.content.slice(0, 280)}...` : turn.content}
+                    </div>
+                  ))}
+                </div>
+              </details>
+            )}
 
             {aiResponse && (
               <div className="op-ai-answer-box" aria-live="polite">

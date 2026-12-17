@@ -284,7 +284,7 @@ class Day3InnovationsIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACTION_TAKEN"));
 
-        // 4. Context-aware AI Companion (transparent offline fallback in test env) + Personal Note
+        // 4. Context-aware AI Companion (transparent offline fallback in test env) + multi-turn history + Personal Note
         MvcResult aiRes = mockMvc.perform(post("/api/ai/ask")
                         .header("Authorization", "Bearer " + learnerToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -303,6 +303,29 @@ class Day3InnovationsIntegrationTest {
         JsonNode aiJson = objectMapper.readTree(aiRes.getResponse().getContentAsString());
         assertFalse(aiJson.get("liveAi").asBoolean());
         assertTrue(aiJson.get("modeLabel").asText().contains("Offline Study Helper"));
+
+        MvcResult followUpRes = mockMvc.perform(post("/api/ai/ask")
+                        .header("Authorization", "Bearer " + learnerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "resourceId": %d,
+                                  "pageNumber": 2,
+                                  "pageText": "A class is a blueprint for creating objects in Java.",
+                                  "question": "Give a simple real-world example of that.",
+                                  "actionType": "REAL_WORLD_EXAMPLE",
+                                  "preferredLanguage": "English",
+                                  "history": [
+                                    { "role": "user", "content": "Explain this in simple terms" },
+                                    { "role": "assistant", "content": "A class is like a house plan, and an object is a real house." }
+                                  ]
+                                }
+                                """.formatted(resId)))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode followUpJson = objectMapper.readTree(followUpRes.getResponse().getContentAsString());
+        assertFalse(followUpJson.get("liveAi").asBoolean());
+        assertEquals("English", followUpJson.get("targetLanguage").asText());
 
         MvcResult noteRes = mockMvc.perform(post("/api/notes")
                         .header("Authorization", "Bearer " + learnerToken)

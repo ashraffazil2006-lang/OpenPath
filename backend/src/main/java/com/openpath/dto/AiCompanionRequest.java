@@ -1,7 +1,10 @@
 package com.openpath.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+
+import java.util.List;
 
 public record AiCompanionRequest(
         Long resourceId,
@@ -21,6 +24,17 @@ public record AiCompanionRequest(
         String actionType,
 
         @Size(max = 50)
-        String preferredLanguage
+        String preferredLanguage,
+
+        @Size(max = 12)
+        List<@Valid ConversationTurn> history
 ) {
+    public record ConversationTurn(
+            @Size(max = 20)
+            String role,
+
+            @Size(max = 2500)
+            String content
+    ) {
+    }
 }

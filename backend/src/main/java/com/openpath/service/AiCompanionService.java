@@ -91,6 +91,9 @@ public class AiCompanionService {
 
         String contextSnippet = buildContextSnippet(request);
 
+        String fallbackLabel = "Offline Study Helper (No AI_API_KEY configured)";
+        String fallbackDisclaimer = "Mock/Local Study Helper active because no external AI_API_KEY is configured on the backend. This uses your current page text directly rather than a live LLM.";
+
         if (!aiApiKey.isBlank()) {
             try {
                 String liveAnswer = callExternalAiProvider(resourceTitle, licenseInfo, request, language, action, contextSnippet);
@@ -104,18 +107,20 @@ public class AiCompanionService {
                 );
             } catch (Exception ex) {
                 log.warn("Live AI request failed, falling back to transparent offline helper: {}", ex.getMessage());
+                fallbackLabel = "Offline Study Helper (Live AI temporarily unavailable)";
+                fallbackDisclaimer = "The configured live AI provider could not respond right now, so OpenPath fell back to the local page study helper.";
             }
         }
 
-        // Transparent local context-aware study helper when AI_API_KEY is not configured.
+        // Transparent local context-aware study helper when AI_API_KEY is not configured or temporarily unreachable.
         String offlineAnswer = buildTransparentOfflineHelperResponse(resourceTitle, licenseInfo, request, language, action, contextSnippet);
         return new AiCompanionResponse(
                 offlineAnswer,
                 language,
                 action,
                 false,
-                "Offline Study Helper (No AI_API_KEY configured)",
-                "Mock/Local Study Helper active because no external AI_API_KEY is configured on the backend. This uses your current page text directly rather than a live LLM."
+                fallbackLabel,
+                fallbackDisclaimer
         );
     }
 
@@ -181,6 +186,7 @@ public class AiCompanionService {
         String systemPrompt = """
                 You are OpenPath AI Companion, an inclusive educational tutor.
                 Explain concepts clearly for college/beginner learners in the requested language (%s).
+                Base your answers on the current textbook page excerpt, selected text, and earlier turns in this conversation.
                 Respect copyright: never reproduce an entire copyrighted book; provide focused explanations, summaries, examples, or short page-level translations only where permitted (license: %s).
                 If the extracted text is empty (e.g. a scanned image PDF), explicitly state that text could not be extracted from the page.
                 """.formatted(language, licenseInfo);
@@ -203,19 +209,32 @@ public class AiCompanionService {
                 req.question()
         );
 
+        // Keep system instructions first, followed by up to the last 6 conversation turns, then the current prompt.
+        List<Map<String, String>> messages = new ArrayList<>();
+        messages.add(Map.of("role", "system", "content", systemPrompt));
+        if (req.history() != null && !req.history().isEmpty()) {
+            int startIndex = Math.max(0, req.history().size() - 6);
+            for (int i = startIndex; i < req.history().size(); i++) {
+                AiCompanionRequest.ConversationTurn turn = req.history().get(i);
+                if (turn == null || turn.content() == null || turn.content().isBlank()) {
+                    continue;
+                }
+                String normalizedRole = "assistant".equalsIgnoreCase(turn.role()) ? "assistant" : "user";
+                messages.add(Map.of("role", normalizedRole, "content", turn.content().trim()));
+            }
+        }
+        messages.add(Map.of("role", "user", "content", userPrompt));
+
         Map<String, Object> payload = Map.of(
                 "model", aiModel,
-                "messages", List.of(
-                        Map.of("role", "system", "content", systemPrompt),
-                        Map.of("role", "user", "content", userPrompt)
-                ),
+                "messages", messages,
                 "temperature", 0.4
         );
 
         HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
         HttpRequest httpRequest = HttpRequest.newBuilder()
                 .uri(URI.create(aiApiUrl))
-                .timeout(Duration.ofSeconds(25))
+                .timeout(Duration.ofSeconds(30))
                 .header("Content-Type", "application/json")
                 .header("Authorization", "Bearer " + aiApiKey)
                 .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload)))
@@ -227,7 +246,15 @@ public class AiCompanionService {
         }
 
         JsonNode root = objectMapper.readTree(response.body());
-        return root.path("choices").get(0).path("message").path("content").asText();
+        JsonNode choices = root.path("choices");
+        if (!choices.isArray() || choices.isEmpty()) {
+            throw new IllegalStateException("AI provider returned no choices");
+        }
+        String answer = choices.get(0).path("message").path("content").asText("").trim();
+        if (answer.isEmpty()) {
+            throw new IllegalStateException("AI provider returned an empty message");
+        }
+        return answer;
     }
 
     private String buildTransparentOfflineHelperResponse(

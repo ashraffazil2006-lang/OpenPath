@@ -1,0 +1,31 @@
+# Test-only configuration.
+# Automated tests use an in-memory H2 database so they never touch the real MySQL data.
+spring:
+  datasource:
+    url: jdbc:h2:mem:openpath_test;MODE=MySQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+  jackson:
+    default-property-inclusion: non_null
+
+app:
+  jwt:
+    # Test-only secret. It is not used by the real application.
+    secret: "test-only-jwt-secret-key-openpath-0123456789-abcdef"
+    expiration-ms: 3600000
+  cors:
+    allowed-origins: http://localhost:5173
+  demo:
+    contributor:
+      name: Test Contributor
+      email: ""
+      password: ""
+    reviewer:
+      name: Test Reviewer
+      email: ""
+      password: ""

@@ -1,48 +1,117 @@
-import DashboardLayout from '../components/DashboardLayout';
-import PlannedCard from '../components/PlannedCard';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import WorkspaceLayout from '../components/WorkspaceLayout';
+import RoleAccessCheck from '../components/RoleAccessCheck';
+import {
+  getAccessibilityReport,
+  getModerationReports,
+  getPendingReviewQueue,
+} from '../api/reviewerApi';
 import { useAuth } from '../context/AuthContext';
-
-const PLANNED_FEATURES = [
-  {
-    icon: 'bi-clipboard2-check',
-    title: 'Review queue',
-    description: 'Inspect submitted resources and verify that all required metadata is complete and accurate.',
-    emptyText: 'The review queue is empty — reviewer workflow features are planned for Day 2.',
-  },
-  {
-    icon: 'bi-universal-access-circle',
-    title: 'Accessibility verification',
-    description: 'Complete a structured accessibility checklist, then approve a resource or request corrections.',
-    emptyText: 'No resources to review yet — accessibility reviews are planned for Day 2.',
-  },
-  {
-    icon: 'bi-bar-chart-line',
-    title: 'Accessibility analytics',
-    description: 'View learning-access reports that clearly separate resource views from completed learning activities.',
-    emptyText: 'No analytics yet — accessibility reporting is planned for Day 2.',
-  },
-];
+import { getApiErrorMessage } from '../utils/apiError';
 
 export default function ReviewerDashboard() {
   const { user } = useAuth();
-  const firstName = user.name.split(' ')[0];
+  const [pending, setPending] = useState([]);
+  const [report, setReport] = useState(null);
+  const [openReports, setOpenReports] = useState([]);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const [pendingList, reportData, modList] = await Promise.all([
+          getPendingReviewQueue(),
+          getAccessibilityReport(),
+          getModerationReports('OPEN'),
+        ]);
+        setPending(pendingList);
+        setReport(reportData);
+        setOpenReports(modList);
+      } catch (err) {
+        setError(getApiErrorMessage(err, 'Could not load reviewer dashboard.'));
+      }
+    }
+    load();
+  }, []);
+
+  const firstName = user?.name?.split(' ')[0] || 'Reviewer';
 
   return (
-    <DashboardLayout
-      role="REVIEWER"
-      eyebrow="Reviewer dashboard"
+    <WorkspaceLayout
+      eyebrow="Reviewer Dashboard"
       title={`Welcome, ${firstName}.`}
-      subtitle="Verify resource metadata and accessibility so learners can trust what they discover."
+      subtitle="Verify resource metadata, audit accessibility checklists before publishing, and monitor SDG 4 & SDG 10 access coverage."
+      actions={(
+        <>
+          <Link to="/reviewer/queue" className="op-btn op-btn-primary op-btn-sm">
+            Review Queue ({pending.length})
+          </Link>
+          <Link to="/reviewer/analytics" className="op-btn op-btn-outline op-btn-sm">
+            SDG Analytics & CSV
+          </Link>
+        </>
+      )}
     >
-      {PLANNED_FEATURES.map((feature) => (
-        <PlannedCard
-          key={feature.title}
-          icon={feature.icon}
-          title={feature.title}
-          description={feature.description}
-          emptyText={feature.emptyText}
-        />
-      ))}
-    </DashboardLayout>
+      {error && <div className="op-alert op-alert-danger" role="alert">{error}</div>}
+
+      {report && (
+        <div className="op-kpi-grid">
+          <div className="op-kpi-card">
+            <span className="op-kpi-label">Pending Review</span>
+            <strong className="op-kpi-val">{report.pendingReviewResources}</strong>
+            <span className="op-muted-sm">{report.changesRequestedResources} awaiting corrections</span>
+          </div>
+          <div className="op-kpi-card">
+            <span className="op-kpi-label">Approved & Published</span>
+            <strong className="op-kpi-val">{report.approvedAndPublishedResources}</strong>
+            <span className="op-muted-sm">{report.lowBandwidthApprovedResources} low-bandwidth friendly</span>
+          </div>
+          <div className="op-kpi-card">
+            <span className="op-kpi-label">Views vs Completions</span>
+            <strong className="op-kpi-val">{report.totalResourceViews} / {report.totalLearningStepsCompleted}</strong>
+            <span className="op-muted-sm">{report.totalLearningPathEnrollments} path enrollments</span>
+          </div>
+          <div className="op-kpi-card">
+            <span className="op-kpi-label">Open Moderation Reports</span>
+            <strong className="op-kpi-val">{openReports.length}</strong>
+            <span className="op-muted-sm">Community & rating reports</span>
+          </div>
+        </div>
+      )}
+
+      <div className="op-two-col">
+        <section className="op-panel">
+          <div className="op-panel-head">
+            <h2>Next in Review Queue</h2>
+            <Link to="/reviewer/queue" className="op-link-sm">Open full queue</Link>
+          </div>
+          {pending.length === 0 ? (
+            <p className="op-muted-sm">No resources currently waiting in the pending review queue.</p>
+          ) : (
+            <ul className="op-simple-list">
+              {pending.slice(0, 5).map((r) => (
+                <li key={r.id}>
+                  <Link to={`/reviewer/review/${r.id}`}><strong>{r.title}</strong></Link>
+                  <span className="op-muted-sm"> — {r.language} · {r.format.replace('_', ' ')} · by {r.contributorName}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="op-panel">
+          <div className="op-panel-head">
+            <h2>SDG 4 & SDG 10 Alignment</h2>
+            <Link to="/reviewer/analytics" className="op-link-sm">View full report</Link>
+          </div>
+          <p className="op-muted-sm">
+            {report?.sdgNote || 'Analytics reflect recorded accessibility coverage, resource views, and learning progress separately.'}
+          </p>
+        </section>
+      </div>
+
+      <RoleAccessCheck />
+    </WorkspaceLayout>
   );
 }

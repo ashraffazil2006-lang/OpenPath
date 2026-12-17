@@ -259,9 +259,10 @@ export default function LandingPage() {
           </div>
 
           <p className="op-section-note">
-            <i className="bi bi-info-circle" aria-hidden="true"></i>
-            Day 1 delivers the secure foundation: accounts, authentication and role-based dashboards.
-            Resource discovery, learning paths and progress features are planned for Day 2.
+            <i className="bi bi-check-circle" aria-hidden="true"></i>
+            OpenPath includes secure JWT + BCrypt authentication, verified resource discovery,
+            structured learning paths, personalized study planner, progress graphs, and a
+            context-aware AI study companion.
           </p>
         </div>
       </section>
@@ -329,8 +330,9 @@ export default function LandingPage() {
           </ol>
 
           <p className="op-section-note">
-            <i className="bi bi-info-circle" aria-hidden="true"></i>
-            Designed workflow: resource submission and reviewer approval are planned for Day 2.
+            <i className="bi bi-check-circle" aria-hidden="true"></i>
+            Live workflow: contributors submit metadata, reviewers verify the 6-item accessibility
+            checklist, and only approved resources appear in learner discovery.
           </p>
         </div>
       </section>

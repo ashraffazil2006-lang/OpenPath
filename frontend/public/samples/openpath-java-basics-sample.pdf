@@ -1,0 +1,86 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R 5 0 R 7 0 R] /Count 3 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 9 0 R >> >> /Contents 4 0 R >> endobj
+4 0 obj << /Length 552 >> stream
+BT
+/F1 18 Tf
+50 750 Td
+(OpenPath Java Fundamentals Handbook - Page 1) Tj
+/F1 12 Tf
+0 -28 Td
+(1. Variables and Data Types) Tj
+0 -18 Td
+(In Java, a variable is a named container that stores a value in memory.) Tj
+0 -18 Td
+(Common primitive types include int \\(whole numbers\\), double \\(decimals\\),) Tj
+0 -18 Td
+(boolean \\(true or false\\), and char \\(single characters\\).) Tj
+0 -18 Td
+(Example: int studyMinutes = 60; String language = "Telugu";) Tj
+0 -18 Td
+(Using clear variable names helps teammates read and debug code quickly.) Tj
+0 -18 Td
+ET
+endstream endobj
+5 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 9 0 R >> >> /Contents 6 0 R >> endobj
+6 0 obj << /Length 546 >> stream
+BT
+/F1 18 Tf
+50 750 Td
+(OpenPath Java Fundamentals Handbook - Page 2) Tj
+/F1 12 Tf
+0 -28 Td
+(2. Loops and Control Flow) Tj
+0 -18 Td
+(Control flow lets your program make decisions and repeat steps.) Tj
+0 -18 Td
+(Use if-else statements to check a condition before running code.) Tj
+0 -18 Td
+(Use a for loop when you know how many times to repeat an action:) Tj
+0 -18 Td
+(for \\(int day = 1; day <= 30; day++\\) { System.out.println\\("Day " + day\\); }) Tj
+0 -18 Td
+(Use a while loop when repetition depends on a changing condition.) Tj
+0 -18 Td
+ET
+endstream endobj
+7 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 9 0 R >> >> /Contents 8 0 R >> endobj
+8 0 obj << /Length 578 >> stream
+BT
+/F1 18 Tf
+50 750 Td
+(OpenPath Java Fundamentals Handbook - Page 3) Tj
+/F1 12 Tf
+0 -28 Td
+(3. Object-Oriented Programming \\(OOP\\) Basics) Tj
+0 -18 Td
+(A Class is a blueprint that defines fields \\(data\\) and methods \\(behavior\\).) Tj
+0 -18 Td
+(An Object is a concrete instance created from that class using new.) Tj
+0 -18 Td
+(Encapsulation keeps fields private and exposes safe getter/setter methods.) Tj
+0 -18 Td
+(In Spring Boot, Entities, Services, and Controllers are organized as classes) Tj
+0 -18 Td
+(so each layer has a single, clear responsibility.) Tj
+0 -18 Td
+ET
+endstream endobj
+9 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+xref
+0 10
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000127 00000 n 
+0000000253 00000 n 
+0000000856 00000 n 
+0000000982 00000 n 
+0000001579 00000 n 
+0000001705 00000 n 
+0000002334 00000 n 
+trailer << /Size 10 /Root 1 0 R >>
+startxref
+2404
+%%EOF

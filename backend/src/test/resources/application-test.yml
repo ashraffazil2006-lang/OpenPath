@@ -10,6 +10,8 @@ spring:
     hibernate:
       ddl-auto: create-drop
     open-in-view: false
+  flyway:
+    enabled: false
   jackson:
     default-property-inclusion: non_null
 
@@ -20,6 +22,10 @@ app:
     expiration-ms: 3600000
   cors:
     allowed-origins: http://localhost:5173
+  ai:
+    api-key: ""
+    api-url: ""
+    model: ""
   demo:
     contributor:
       name: Test Contributor

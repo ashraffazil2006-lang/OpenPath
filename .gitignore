@@ -33,3 +33,6 @@ frontend/*.log
 # ---------- Postman / test artifacts ----------
 postman/.postman/
 newman/
+
+# ---------- Database backups (contain local user data) ----------
+database/backups/

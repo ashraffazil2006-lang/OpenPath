@@ -1,11 +1,23 @@
 import axios from 'axios';
 
 /**
+ * Normalizes VITE_API_BASE_URL so both "https://backend.up.railway.app"
+ * and "https://backend.up.railway.app/api" resolve cleanly to ".../api".
+ */
+function resolveApiBaseUrl() {
+  const raw = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api').trim();
+  const withoutTrailingSlash = raw.replace(/\/+$/, '');
+  return withoutTrailingSlash.endsWith('/api')
+    ? withoutTrailingSlash
+    : `${withoutTrailingSlash}/api`;
+}
+
+/**
  * One shared Axios instance for every backend request.
- * The base URL points to Spring Boot: http://localhost:8080/api
+ * In local dev it defaults to http://localhost:8080/api.
  */
 const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api',
+  baseURL: resolveApiBaseUrl(),
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',

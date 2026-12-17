@@ -122,8 +122,9 @@ public class SecurityConfig {
 
         List<String> origins = new ArrayList<>();
         for (String origin : allowedOrigins.split(",")) {
-            if (!origin.isBlank()) {
-                origins.add(origin.trim());
+            String trimmed = origin.trim().replaceAll("/+$", "");
+            if (!trimmed.isEmpty()) {
+                origins.add(trimmed);
             }
         }
         configuration.setAllowedOrigins(origins);

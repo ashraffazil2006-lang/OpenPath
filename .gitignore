@@ -3,10 +3,13 @@
 .env
 .env.local
 .env.*.local
+.env.railway
+.env.production
 frontend/.env.local
 
 # Keep example templates
 !.env.example
+!.env.production.example
 !frontend/.env.example
 
 # ---------- Backend (Maven / Spring Boot) ----------

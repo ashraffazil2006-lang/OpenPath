@@ -72,6 +72,19 @@ npm run dev
 
 ---
 
+## Cloud Deployment (Railway)
+
+OpenPath is ready for 3-service Railway deployment (keeping your local MacBook free):
+1. **Railway MySQL:** Persistent database (`openpath_db`) accessed only over Railway private networking (`${{MySQL.MYSQLHOST}}`), with dedicated app user template [`database/04_railway_dedicated_user.sql`](database/04_railway_dedicated_user.sql) and Flyway migrations `V1`–`V3`.
+2. **Railway Backend (Spring Boot):** Built from [`backend/Dockerfile`](backend/Dockerfile) (Java 17) + [`backend/railway.json`](backend/railway.json), binding `${PORT}` automatically and checking `/api/health`.
+3. **Railway Websites (React + Vite Static):** Built from `frontend/` (`dist/` output with `index.html` SPA fallback) pointing `VITE_API_BASE_URL` to the backend URL and listed in `CORS_ALLOWED_ORIGINS`.
+
+See the complete step-by-step instructions and production variable checklist in:
+- [Railway Cloud Deployment Guide](docs/deployment/railway-deployment-guide.md)
+- Production variable template: [`.env.production.example`](.env.production.example)
+
+---
+
 ## Verification Commands
 
 - **Backend Integration Tests (21 tests across Auth, Day 2 Core Workflows, and Day 3 Innovations):**

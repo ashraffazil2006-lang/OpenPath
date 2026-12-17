@@ -6,12 +6,14 @@ spring:
     name: openpath-backend
 
   datasource:
-    # DB_PORT defaults to the standard MySQL port 3306.
-    # Our local .env uses 3307 for the dedicated OpenPath MySQL instance.
-    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:openpath_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-    username: ${DB_USERNAME:openpath_user}
-    password: ${DB_PASSWORD}
+    # Supports local .env (DB_HOST/DB_PORT=3307) as well as Railway MySQL private networking (MYSQLHOST/MYSQLPORT).
+    url: jdbc:mysql://${DB_HOST:${MYSQLHOST:127.0.0.1}}:${DB_PORT:${MYSQLPORT:3306}}/${DB_NAME:${MYSQLDATABASE:openpath_db}}?createDatabaseIfNotExist=${DB_CREATE_IF_NOT_EXISTS:true}&useSSL=${DB_USE_SSL:false}&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USERNAME:${MYSQLUSER:openpath_user}}
+    password: ${DB_PASSWORD:${MYSQLPASSWORD:}}
     driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      max-lifetime: 600000
+      connection-timeout: 20000
 
   jpa:
     hibernate:
@@ -33,7 +35,9 @@ spring:
     default-property-inclusion: non_null
 
 server:
-  port: ${SERVER_PORT:8080}
+  # Railway assigns PORT automatically; local runs use SERVER_PORT or 8080.
+  port: ${PORT:${SERVER_PORT:8080}}
+  forward-headers-strategy: framework
   error:
     include-message: never
 

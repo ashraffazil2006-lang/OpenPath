@@ -21,15 +21,11 @@ Each role has a dedicated dashboard route in the React frontend and strict serve
 - **How Account is Created:**
   - Self-registration via the public `/register` page (`POST /api/auth/register`).
   - `AuthService.register()` ignores any role field in the request and always sets `Role.LEARNER` on the server.
-- **Day 1 Implemented Capabilities:**
-  - Register with name, email, password, and `preferredLanguage` (defaults to `English` if omitted).
-  - Sign in (`POST /api/auth/login`) and receive a signed JWT.
-  - View verified profile (`GET /api/auth/me`) and access `/dashboard/learner`.
-  - Test live RBAC via `GET /api/test/learner` (`200 OK`) and confirm `403 Forbidden` on `/api/test/contributor` and `/api/test/reviewer`.
-- **Planned Day 2 Capabilities:**
-  - Search and filter published resources by topic, language, knowledge level, format, and low-bandwidth friendliness.
-  - Bookmark resources and enroll in structured learning paths.
-  - Mark completed steps and track personal learning progress.
+- **Implemented Capabilities:**
+  - Register with name, email, password, and `preferredLanguage` (defaults to `English` if omitted), sign in (`POST /api/auth/login`), and manage learning/accessibility/reminder preferences (`/api/preferences`).
+  - Discover verified resources via search, filters (`language=te`, `lowBandwidth=true`, difficulty, format, duration, size, accessibility flags), personalized recommendations (`matchReasons`), and offline CSV metadata download.
+  - Read PDFs in PDF.js, ask the context-aware AI Companion in English/Telugu/Hindi/etc., save personal study notes, and bookmark resources (`uk_bookmarks_learner_resource`).
+  - Enroll in learning paths, complete ordered steps (respecting prerequisites), create/edit/delete study goals, manage recurring tasks & calendar, log actual study sessions, view 7 real-data graphs, rate resources, and share/adopt community plans.
 
 ---
 
@@ -39,15 +35,11 @@ Each role has a dedicated dashboard route in the React frontend and strict serve
 
 - **How Account is Created:**
   - Cannot be created via public sign-up.
-  - Provisioned securely at startup by `DemoAccountInitializer` from environment variables (`DEMO_CONTRIBUTOR_EMAIL`, `DEMO_CONTRIBUTOR_PASSWORD`) for Day 1 demonstrations.
-- **Day 1 Implemented Capabilities:**
-  - Sign in (`POST /api/auth/login`) and receive a JWT with `role = CONTRIBUTOR`.
-  - Access `/dashboard/contributor` (blocked for Learner and Reviewer accounts).
-  - Test live RBAC via `GET /api/test/contributor` (`200 OK`) and confirm `403 Forbidden` on `/api/test/learner` and `/api/test/reviewer`.
-- **Planned Day 2 Capabilities:**
-  - Submit resources with title, topic, language, level, format, duration, file size, URL, low-bandwidth flag, and accessibility notes (captions/transcripts/screen-reader support).
-  - Build ordered learning paths with prerequisites (preventing circular dependencies).
-  - View reviewer feedback and revise resources marked for correction.
+  - Provisioned securely at startup by `DemoAccountInitializer` from environment variables (`DEMO_CONTRIBUTOR_EMAIL`, `DEMO_CONTRIBUTOR_PASSWORD`).
+- **Implemented Capabilities:**
+  - Submit resources (`POST /api/resources`) with format, topic, language, level, duration, file size, low-bandwidth flag, license, and contributor-reported accessibility metadata.
+  - Track submission statuses (`PENDING_REVIEW`, `CHANGES_REQUESTED`, `APPROVED`, `REJECTED`), receive reviewer feedback notifications, and edit/resubmit (`PUT /api/resources/{id}`).
+  - Build ordered learning paths (`POST /api/learning-paths`, `/items`, `/prerequisite`) with cycle detection, and inspect learner ratings on owned resources (`/api/contributor/ratings`).
 
 ---
 
@@ -57,20 +49,15 @@ Each role has a dedicated dashboard route in the React frontend and strict serve
 
 - **How Account is Created:**
   - Cannot be created via public sign-up.
-  - Provisioned securely at startup by `DemoAccountInitializer` from environment variables (`DEMO_REVIEWER_EMAIL`, `DEMO_REVIEWER_PASSWORD`) for Day 1 demonstrations.
-- **Day 1 Implemented Capabilities:**
-  - Sign in (`POST /api/auth/login`) and receive a JWT with `role = REVIEWER`.
-  - Access `/dashboard/reviewer` (blocked for Learner and Contributor accounts).
-  - Test live RBAC via `GET /api/test/reviewer` (`200 OK`) and confirm `403 Forbidden` on `/api/test/learner` and `/api/test/contributor`.
-- **Planned Day 2 Capabilities:**
-  - Inspect pending submissions in the review queue for metadata completeness.
-  - Complete a structured accessibility verification checklist.
-  - Approve resources for publishing or request corrections with clear feedback.
-  - View learning-access analytics (separating resource views from actual step completions).
+  - Provisioned securely at startup by `DemoAccountInitializer` from environment variables (`DEMO_REVIEWER_EMAIL`, `DEMO_REVIEWER_PASSWORD`).
+- **Implemented Capabilities:**
+  - Inspect pending and filtered queues (`/api/reviews/pending`, `/api/reviews/queue`) for metadata completeness.
+  - Complete the 6-item accessibility checklist (`YES`, `NO`, `NOT_APPLICABLE`, `UNKNOWN`) and approve (`published = true`), request corrections, or reject (`PATCH /api/resources/{id}/review`). Self-review is blocked (`403`).
+  - Access SDG 4 & SDG 10 analytics (`/api/reports/accessibility`, `/export` CSV) with date/status/topic filters and moderate reported ratings/experiences (`/api/moderation/reports`).
 
 ---
 
-## Role Access Matrix (Day 1 Verified)
+## Role Access Matrix (Verified)
 
 | Endpoint / Route | Anonymous | `LEARNER` | `CONTRIBUTOR` | `REVIEWER` |
 | --- | --- | --- | --- | --- |

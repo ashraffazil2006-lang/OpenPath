@@ -99,11 +99,11 @@
           }
         },
         {
-          "name": "Search Approved Resources (Learner)",
+          "name": "Search Approved Resources (Official ?language=te&lowBandwidth=true)",
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{learner_token}}", "type": "string" }] },
             "method": "GET",
-            "url": "{{base_url}}/api/resources?lowBandwidthOnly=true&page=0&size=10"
+            "url": "{{base_url}}/api/resources?language=te&lowBandwidth=true&page=0&size=10"
           }
         },
         {
@@ -177,6 +177,30 @@
       "name": "4. Study Planner, AI Companion & Community",
       "item": [
         {
+          "name": "Create Study Goal (Learner)",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": ["const d = pm.response.json(); if (d.id) pm.environment.set('goal_id', d.id);"] }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{learner_token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"subject\": \"Java\",\n  \"goalTitle\": \"Learn Java in 30 days\",\n  \"startDate\": \"2026-12-17\",\n  \"endDate\": \"2027-01-15\",\n  \"targetDate\": \"2027-01-15\",\n  \"dailyMinutes\": 180,\n  \"tutorialMinutes\": 60,\n  \"practiceMinutes\": 60,\n  \"projectMinutes\": 60,\n  \"revisionMinutes\": 0,\n  \"preferredDays\": \"MON,TUE,WED,THU,FRI,SAT,SUN\",\n  \"generateTasks\": true\n}" },
+            "url": "{{base_url}}/api/study-planner/goals"
+          }
+        },
+        {
+          "name": "Update Study Goal (Learner)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{learner_token}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"subject\": \"Core Java\",\n  \"goalTitle\": \"Master Core Java in 30 days\",\n  \"startDate\": \"2026-12-17\",\n  \"endDate\": \"2027-01-15\",\n  \"targetDate\": \"2027-01-15\",\n  \"dailyMinutes\": 180,\n  \"tutorialMinutes\": 60,\n  \"practiceMinutes\": 60,\n  \"projectMinutes\": 45,\n  \"revisionMinutes\": 15,\n  \"preferredDays\": \"MON,TUE,WED,THU,FRI\",\n  \"generateTasks\": false\n}" },
+            "url": "{{base_url}}/api/study-planner/goals/{{goal_id}}"
+          }
+        },
+        {
           "name": "Get Learner Dashboard Analytics",
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{learner_token}}", "type": "string" }] },
@@ -185,12 +209,12 @@
           }
         },
         {
-          "name": "Ask Context-Aware AI Companion",
+          "name": "Ask Context-Aware AI Companion (with History)",
           "request": {
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{learner_token}}", "type": "string" }] },
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"resourceId\": 1,\n  \"pageNumber\": 1,\n  \"pageText\": \"In Java, a variable is a named container that stores a value in memory.\",\n  \"question\": \"Explain variables in simple Telugu\",\n  \"actionType\": \"EXPLAIN_PAGE\",\n  \"preferredLanguage\": \"Telugu\"\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"resourceId\": 1,\n  \"pageNumber\": 1,\n  \"pageText\": \"In Java, a variable is a named container that stores a value in memory.\",\n  \"question\": \"Explain variables in simple Telugu\",\n  \"actionType\": \"EXPLAIN_PAGE\",\n  \"preferredLanguage\": \"Telugu\",\n  \"history\": []\n}" },
             "url": "{{base_url}}/api/ai/ask"
           }
         },

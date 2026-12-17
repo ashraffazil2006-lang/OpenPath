@@ -30,31 +30,22 @@ Educational content is widely available online, yet access remains unequal. Many
 - **SDG 4 — Quality Education:** Making quality learning materials discoverable by language, level, and bandwidth.
 - **SDG 10 — Reduced Inequalities:** Requiring explicit accessibility metadata and verification so learners with diverse abilities, languages, and connectivity are included.
 
-> **Honest Day 1 Note:** Day 1 builds the secure identity, database, and role-based foundation. Impact metrics will only be measured after Day 2 resource and progress features collect real usage data.
+> **Honest Impact Note:** OpenPath tracks platform usage metrics separately from learning completion (`AnalyticsReportService.java`) and never claims improved educational achievement or reduced societal inequality solely from software access.
 
 ---
 
-## 3. Proposed Solution
+## 3. Proposed Solution (Implemented Across Day 1, Day 2 & Day 3)
 
-OpenPath solves these problems by combining **verified accessibility metadata**, **structured learning paths**, and **role-based separation of responsibilities**:
+OpenPath combines **verified accessibility metadata**, **structured learning paths**, **personalized study schedules**, and **multilingual study support**:
 
 1. **Role-Driven Ecosystem (3 Primary Roles)**
-   - **Learner:** Registers publicly, sets a preferred language, discovers accessible resources (Day 2), enrolls in learning paths (Day 2), and tracks step-by-step progress (Day 2).
-   - **Content Contributor:** Submits educational resources with full metadata (language, level, format, duration, file size, low-bandwidth flag, accessibility flags), builds ordered learning paths (Day 2), and fixes resources when reviewers request corrections.
-   - **Content Reviewer:** Audits submitted resources using an accessibility verification checklist before publishing (Day 2), approves or requests corrections, and views learning-access analytics (Day 2).
+   - **Learner:** Registers publicly (`POST /api/auth/register`), configures language/accessibility/reminder preferences, discovers verified resources, bookmarks materials, enrolls in learning paths, tracks step-by-step progress, manages 30-day study goals and recurring tasks, uses the context-aware PDF.js AI Companion, rates resources, and shares or adopts community study plans.
+   - **Content Contributor:** Submits resources with full metadata (format, language, level, duration, file size, low-bandwidth flag, accessibility flags), edits/resubmits when reviewers request corrections, builds ordered learning paths with cycle-checked prerequisites, and views learner ratings.
+   - **Content Reviewer:** Audits submissions via the 6-item accessibility checklist before publishing (`published = true`), approves or requests corrections, views SDG 4 & SDG 10 analytics with CSV export, and moderates reported content.
 
-2. **Quality-Gated Content Workflow (Planned for Day 2)**
-   - Resources are **not** shown directly to learners upon submission.
-   - Every resource passes through a reviewer accessibility check first so learners can trust what they discover.
+2. **Quality-Gated Content Workflow**
+   - Submissions start as `PENDING_REVIEW` (`published = false`) and never appear to learners until an independent Reviewer verifies metadata and accessibility (`Contributor` self-approval is blocked with `403 Forbidden`).
 
-3. **Day 1 Foundation (Implemented & Verified Today)**
-   - **Backend (`Spring Boot 3.5` + `MySQL` + `JWT`):**
-     - `users` table in MySQL (`openpath_db`) with BCrypt password hashing and unique normalized email.
-     - Public learner registration (`POST /api/auth/register`) that always forces `Role.LEARNER` on the server.
-     - Stateless JWT login (`POST /api/auth/login`) and profile verification (`GET /api/auth/me`).
-     - Method-level role-based access control (`@PreAuthorize`) verified via `/api/test/learner`, `/api/test/contributor`, `/api/test/reviewer`, and `/api/test/authenticated`.
-     - Health check (`GET /api/health`) verifying both API and MySQL (`SELECT 1`), plus OpenAPI / Swagger UI (`/swagger-ui.html`).
-   - **Frontend (`React 19` + `Vite` + `Bootstrap 5` + `theme.css`):**
-     - Responsive, accessible landing page explaining the problem, solution, roles, workflow, and SDG alignment.
-     - Registration and Login pages with client-side + server-side field validation, password visibility toggle, and ARIA error feedback.
-     - Protected role-specific dashboards (`/dashboard/learner`, `/dashboard/contributor`, `/dashboard/reviewer`) showing real Day 1 user profile data, live `RoleAccessCheck` endpoint verification, and clearly labeled Day 2 placeholder cards (no fake data).
+3. **Full-Stack Architecture (`Spring Boot 3.5` + `MySQL` + `Flyway` + `React 19` + `Vite`)**
+   - **Backend & Database:** 20 domain tables + `flyway_schema_history` (`21` MySQL tables managed by Flyway `V1`–`V3`), BCrypt password hashing, stateless HS256 JWT authentication, strict CORS allowlist, Jakarta Bean Validation, `GlobalExceptionHandler`, Swagger UI (`/swagger-ui.html`), and Docker/Railway deployment configuration.
+   - **Frontend (`theme.css`):** Responsive White (`#FFFFFF`), Cream (`#FFFEE8`), and Deep Teal (`#0E4F4A`) interface tested across `320px`–`1920px`, featuring Recharts dashboards, PDF.js reader + AI Companion sidebar/collapsible mobile panel, and accessible forms/navigation.

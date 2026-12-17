@@ -27,7 +27,7 @@ All error responses use `ApiError` JSON (`400` Validation, `401` Unauthorized, `
 | `POST` | `/api/resources` | `CONTRIBUTOR` | Submit resource with metadata & accessibility flags (`201`, `status=PENDING_REVIEW`, `published=false`). |
 | `PUT` | `/api/resources/{id}` | `CONTRIBUTOR` (Owner) | Edit and resubmit resource (`status=PENDING_REVIEW`, `published=false`). |
 | `GET` | `/api/resources/mine` | `CONTRIBUTOR` | List contributor's own submissions. |
-| `GET` | `/api/resources` | Authenticated | Search, filter (`q`, `topic`, `language`, `difficulty`, `format`, `maxDuration`, `maxFileSizeKb`, `lowBandwidthOnly`, `requireCaptions`, `requireTranscripts`, `requireKeyboardNav`, `minRating`), sort, and paginate approved resources. |
+| `GET` | `/api/resources` | Public or Auth | Search, filter (`q`, `topic`, `language` incl. `te`/`hi`/`en`, `difficulty`, `format`, `maxDuration`, `maxFileSizeKb`, `lowBandwidth` / `lowBandwidthOnly`, `requireCaptions`, `requireTranscripts`, `requireKeyboardNav`, `minRating`), sort, and paginate approved resources. |
 | `GET` | `/api/resources/recommendations` | `LEARNER` | Rule-based personalized recommendations with explicit match reasons. |
 | `GET` | `/api/resources/{id}` | Authenticated | View resource detail, latest reviewer audit, alternative resources, and record a view event. |
 | `PATCH` | `/api/resources/{id}/review` | `REVIEWER` | Submit 6-item accessibility checklist + decision (`APPROVED` / `CHANGES_REQUESTED` / `REJECTED`). Blocks self-review (`403`) and incomplete metadata approval (`422`). |
@@ -58,7 +58,7 @@ All error responses use `ApiError` JSON (`400` Validation, `401` Unauthorized, `
 
 | Method | Endpoint | Role | Description |
 | --- | --- | --- | --- |
-| `POST` / `GET` | `/api/study-planner/goals` | `LEARNER` | Create/list study goals and daily allocation. |
+| `POST` / `GET` / `PUT` / `DELETE` | `/api/study-planner/goals`, `/goals/{id}` | `LEARNER` (Owner) | Create, list, edit, and delete study goals and daily allocation. |
 | `POST` / `GET` | `/api/study-planner/tasks` | `LEARNER` | Create single/recurring tasks (bounded by end date) & list tasks. |
 | `PUT` / `DELETE` | `/api/study-planner/tasks/{id}` | `LEARNER` (Owner) | Edit or delete owned study task. |
 | `PATCH` | `/api/study-planner/tasks/{id}/status` | `LEARNER` (Owner) | Toggle `PENDING` / `COMPLETED` / `MISSED`. |

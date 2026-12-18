@@ -16,9 +16,10 @@ import java.util.Locale;
  * Safely creates Contributor and Reviewer demo accounts at startup.
  *
  * Why this exists:
- * - Public registration is allowed to create LEARNER accounts only.
- * - On Day 1 there is no admin panel yet, so staff accounts are provisioned
- *   from environment variables instead of being hardcoded in source code.
+ * - Public registration allows Learner and Contributor accounts; Reviewer
+ *   accounts require an invitation code.
+ * - Demo staff accounts are still provisioned from environment variables
+ *   instead of being hardcoded in source code.
  *
  * How to use:
  * Set DEMO_CONTRIBUTOR_EMAIL + DEMO_CONTRIBUTOR_PASSWORD in the environment

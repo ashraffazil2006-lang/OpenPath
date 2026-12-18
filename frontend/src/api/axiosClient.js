@@ -37,4 +37,22 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+/**
+ * If a protected endpoint rejects an expired/invalid JWT (401), notify
+ * AuthContext so the user session clears cleanly and redirects to /login.
+ */
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
+    const requestUrl = error.config?.url || '';
+    const isCredentialAttempt = requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
+
+    if (status === 401 && !isCredentialAttempt && localStorage.getItem('openpath_token')) {
+      window.dispatchEvent(new Event('openpath:session-expired'));
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default apiClient;

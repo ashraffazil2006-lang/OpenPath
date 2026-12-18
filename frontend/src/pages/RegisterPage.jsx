@@ -1,11 +1,24 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { registerUser } from '../api/authApi';
+import FullPageLoader from '../components/FullPageLoader';
 import { useAuth } from '../context/AuthContext';
 import { getApiErrorMessage, getApiFieldErrors } from '../utils/apiError';
 import { getRoleHome } from '../utils/roles';
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
+
+const ROLE_OPTIONS = [
+  { value: 'LEARNER', label: 'Learner' },
+  { value: 'CONTRIBUTOR', label: 'Content Contributor' },
+  { value: 'REVIEWER', label: 'Content Reviewer' },
+];
+
+const ROLE_DESCRIPTIONS = {
+  LEARNER: 'Discover resources, bookmark them, enroll in learning paths and track your progress.',
+  CONTRIBUTOR: 'Submit resources with accessibility details and create learning paths.',
+  REVIEWER: 'Review submitted resources, request changes, approve resources and view analytics. A single-use invitation code is required.',
+};
 
 const LANGUAGES = [
   'English',
@@ -24,12 +37,14 @@ const LANGUAGES = [
 ];
 
 export default function RegisterPage() {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, initializing, user, saveSession } = useAuth();
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
     name: '',
     email: '',
+    role: 'LEARNER',
+    invitationCode: '',
     preferredLanguage: 'English',
     password: '',
     confirmPassword: '',
@@ -39,8 +54,12 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // Already signed-in users do not need the registration page.
-  if (isAuthenticated) {
+  if (initializing) {
+    return <FullPageLoader label="Checking your session..." />;
+  }
+
+  // Already signed-in users go straight to their dashboard.
+  if (isAuthenticated && user) {
     return <Navigate to={getRoleHome(user.role)} replace />;
   }
 
@@ -76,6 +95,10 @@ export default function RegisterPage() {
       nextErrors.email = 'Please enter a valid email address.';
     }
 
+    if (form.role === 'REVIEWER' && !form.invitationCode.trim()) {
+      nextErrors.invitationCode = 'An invitation code is required for reviewer accounts.';
+    }
+
     if (!form.password) {
       nextErrors.password = 'Password is required.';
     } else if (form.password.length < 8) {
@@ -107,21 +130,35 @@ export default function RegisterPage() {
     setSubmitting(true);
 
     try {
-      const data = await registerUser({
+      const payload = {
         name: form.name.trim(),
         email: form.email.trim(),
+        role: form.role,
         preferredLanguage: form.preferredLanguage,
         password: form.password,
-      });
+      };
+      if (form.role === 'REVIEWER') {
+        payload.invitationCode = form.invitationCode.trim();
+      }
 
-      // Registration succeeded. Send the learner to the login page with a success message.
-      navigate('/login', {
-        replace: true,
-        state: {
-          registeredEmail: data.user.email,
-          registeredMessage: data.message,
-        },
-      });
+      const data = await registerUser(payload);
+
+      if (data.token && data.user) {
+        saveSession(
+          data.token,
+          data.user,
+          data.message || 'Account created successfully. Welcome to OpenPath!'
+        );
+        navigate(getRoleHome(data.user.role), { replace: true });
+      } else {
+        navigate('/login', {
+          replace: true,
+          state: {
+            registeredEmail: data.user?.email,
+            registeredMessage: data.message,
+          },
+        });
+      }
     } catch (error) {
       const message = getApiErrorMessage(error, 'Unable to create your account. Please try again.');
       setServerError(message);
@@ -145,9 +182,9 @@ export default function RegisterPage() {
         <div className="op-auth-shell">
           <div className="op-auth-form-panel">
             <span className="op-eyebrow">Get started</span>
-            <h1>Create your learner account</h1>
+            <h1>Create your OpenPath account</h1>
             <p className="op-auth-intro">
-              A few details, and your secure OpenPath dashboard is ready.
+              Choose your role, and you will enter your dashboard right away.
             </p>
 
             {serverError && (
@@ -201,6 +238,61 @@ export default function RegisterPage() {
                   </p>
                 )}
               </div>
+
+
+              <div className="op-field">
+                <label htmlFor="register-role">I am registering as</label>
+                <select
+                  id="register-role"
+                  name="role"
+                  className={`op-input op-select ${errors.role ? 'op-input-invalid' : ''}`}
+                  value={form.role}
+                  onChange={handleChange}
+                  aria-describedby="register-role-hint"
+                >
+                  {ROLE_OPTIONS.map((option) => (
+                    <option value={option.value} key={option.value}>{option.label}</option>
+                  ))}
+                </select>
+                <p className="op-field-hint" id="register-role-hint">
+                  {ROLE_DESCRIPTIONS[form.role]}
+                </p>
+                {errors.role && (
+                  <p className="op-field-error">
+                    <i className="bi bi-exclamation-circle" aria-hidden="true"></i>
+                    {errors.role}
+                  </p>
+                )}
+              </div>
+
+              {form.role === 'REVIEWER' && (
+                <div className="op-field">
+                  <label htmlFor="register-invitation-code">Reviewer invitation code</label>
+                  <input
+                    id="register-invitation-code"
+                    name="invitationCode"
+                    type="text"
+                    className={`op-input ${errors.invitationCode ? 'op-input-invalid' : ''}`}
+                    placeholder="Paste the single-use code from the project team"
+                    value={form.invitationCode}
+                    onChange={handleChange}
+                    autoComplete="off"
+                    spellCheck="false"
+                    aria-invalid={Boolean(errors.invitationCode)}
+                    aria-describedby={errors.invitationCode ? 'register-invitation-code-error' : 'register-invitation-code-hint'}
+                  />
+                  {errors.invitationCode ? (
+                    <p className="op-field-error" id="register-invitation-code-error">
+                      <i className="bi bi-exclamation-circle" aria-hidden="true"></i>
+                      {errors.invitationCode}
+                    </p>
+                  ) : (
+                    <p className="op-field-hint" id="register-invitation-code-hint">
+                      Each code expires and works only once. The server checks it when you submit.
+                    </p>
+                  )}
+                </div>
+              )}
 
               <div className="op-field">
                 <label htmlFor="register-language">Preferred language</label>
@@ -294,7 +386,7 @@ export default function RegisterPage() {
                   </>
                 ) : (
                   <>
-                    Create learner account
+                    Create my account
                     <i className="bi bi-arrow-right" aria-hidden="true"></i>
                   </>
                 )}
@@ -303,8 +395,8 @@ export default function RegisterPage() {
 
             <p className="op-auth-note">
               <i className="bi bi-info-circle" aria-hidden="true"></i>
-              Public sign-up creates Learner accounts only. Contributor and Reviewer accounts are
-              provisioned separately by the project team.
+              Learners and Contributors can register directly. Reviewers need a valid,
+              single-use invitation code issued by the project team.
             </p>
 
             <p className="op-auth-switch">
@@ -316,7 +408,7 @@ export default function RegisterPage() {
             <div>
               <span className="op-auth-kicker">Join OpenPath</span>
               <h2>Your goals. Your pace. Your path.</h2>
-              <p>Create a learner account and start building your path.</p>
+              <p>Create an account and start building your path.</p>
             </div>
 
             <ul className="op-auth-points">
@@ -330,7 +422,7 @@ export default function RegisterPage() {
               </li>
               <li>
                 <i className="bi bi-person-badge" aria-hidden="true"></i>
-                <span>A dashboard tailored to your role — starting with Learner.</span>
+                <span>A dashboard tailored to your role — Learner, Contributor, or Reviewer.</span>
               </li>
             </ul>
 

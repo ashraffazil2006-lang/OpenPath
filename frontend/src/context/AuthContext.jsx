@@ -3,14 +3,15 @@ import { getCurrentUser } from '../api/authApi';
 
 const TOKEN_KEY = 'openpath_token';
 const USER_KEY = 'openpath_user';
+const WELCOME_KEY = 'openpath_welcome_msg';
 
 const AuthContext = createContext(null);
 
 /**
- * Keeps the logged-in user and JWT available to every component.
- * - On first load, if a token exists, it asks GET /api/auth/me to verify it.
- * - saveSession() is called after a successful login.
- * - logout() clears both the token and the user.
+ * Keeps the logged-in user and JWT available across page refreshes.
+ * - While a saved token is being verified on initial load, `initializing`
+ *   stays true so ProtectedRoute shows a loader rather than flashing /login.
+ * - Plaintext passwords are never stored in browser storage.
  */
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
@@ -21,20 +22,46 @@ export function AuthProvider({ children }) {
     }
     try {
       return JSON.parse(savedUser);
-    } catch (error) {
+    } catch {
       return null;
     }
   });
+  const [welcomeMessage, setWelcomeMessage] = useState(
+    () => sessionStorage.getItem(WELCOME_KEY) || ''
+  );
 
-  // "initializing" is true while we verify a saved token with the backend.
   const [initializing, setInitializing] = useState(() => Boolean(localStorage.getItem(TOKEN_KEY)));
+
+  function saveSession(newToken, newUser, nextWelcomeMessage = '') {
+    localStorage.setItem(TOKEN_KEY, newToken);
+    localStorage.setItem(USER_KEY, JSON.stringify(newUser));
+    setToken(newToken);
+    setUser(newUser);
+    if (nextWelcomeMessage) {
+      sessionStorage.setItem(WELCOME_KEY, nextWelcomeMessage);
+      setWelcomeMessage(nextWelcomeMessage);
+    }
+  }
+
+  function clearSession() {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    sessionStorage.removeItem(WELCOME_KEY);
+    setToken(null);
+    setUser(null);
+    setWelcomeMessage('');
+  }
+
+  function dismissWelcome() {
+    sessionStorage.removeItem(WELCOME_KEY);
+    setWelcomeMessage('');
+  }
 
   useEffect(() => {
     let cancelled = false;
 
     async function verifySavedSession() {
       const savedToken = localStorage.getItem(TOKEN_KEY);
-
       if (!savedToken) {
         setInitializing(false);
         return;
@@ -46,8 +73,7 @@ export function AuthProvider({ children }) {
           localStorage.setItem(USER_KEY, JSON.stringify(freshUser));
           setUser(freshUser);
         }
-      } catch (error) {
-        // Token expired or invalid -> clear the session.
+      } catch {
         if (!cancelled) {
           clearSession();
         }
@@ -59,30 +85,35 @@ export function AuthProvider({ children }) {
     }
 
     verifySavedSession();
+
+    const handleSessionExpired = () => {
+      if (!cancelled) {
+        clearSession();
+      }
+    };
+
+    const handleStorageSync = (event) => {
+      if (event.key === TOKEN_KEY && !event.newValue) {
+        clearSession();
+      }
+    };
+
+    window.addEventListener('openpath:session-expired', handleSessionExpired);
+    window.addEventListener('storage', handleStorageSync);
     return () => {
       cancelled = true;
+      window.removeEventListener('openpath:session-expired', handleSessionExpired);
+      window.removeEventListener('storage', handleStorageSync);
     };
   }, []);
-
-  function saveSession(newToken, newUser) {
-    localStorage.setItem(TOKEN_KEY, newToken);
-    localStorage.setItem(USER_KEY, JSON.stringify(newUser));
-    setToken(newToken);
-    setUser(newUser);
-  }
-
-  function clearSession() {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-    setToken(null);
-    setUser(null);
-  }
 
   const value = {
     token,
     user,
     isAuthenticated: Boolean(token && user),
     initializing,
+    welcomeMessage,
+    dismissWelcome,
     saveSession,
     logout: clearSession,
   };
@@ -90,9 +121,6 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-/**
- * Small custom hook so components can read auth state easily.
- */
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {

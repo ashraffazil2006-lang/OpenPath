@@ -8,12 +8,20 @@ OpenPath helps learners overcome language barriers, limited internet connectivit
 
 ---
 
+## Project Documentation
+
+Read the complete OpenPath problem statement, proposed solution, system architecture, and design specification PDF:
+
+- [View Project Documentation](docs/OpenPath-Project-Documentation.pdf)
+
+---
+
 ## Implemented Modules (Day 1, Day 2 & Day 3)
 
 ### 1. Security & Role-Based Foundation
 - **Spring Security + JWT + BCrypt** (`SecurityConfig`, `JwtService`, `JwtAuthenticationFilter`).
 - Exactly **three primary roles**: `LEARNER`, `CONTRIBUTOR`, `REVIEWER`.
-- Public `/api/auth/register` always creates `LEARNER` accounts on the server; Contributor and Reviewer accounts are provisioned securely from `.env` via `DemoAccountInitializer`.
+- Public `/api/auth/register` lets a person choose `LEARNER`, `CONTRIBUTOR`, or `REVIEWER`. The role is stored on the server after validation. Reviewers must also provide a valid, expiring, single-use invitation code issued with `scripts/issue-reviewer-invite.sh` (only a SHA-256 hash is stored in MySQL). Demo Contributor/Reviewer accounts still come from `.env` via `DemoAccountInitializer`.
 - Strict backend `@PreAuthorize` role enforcement and record ownership checks (`401`, `403`, `409`, `422`).
 
 ### 2. Educational Resource Catalogue & Quality-Gated Review Workflow
@@ -37,8 +45,8 @@ OpenPath helps learners overcome language barriers, limited internet connectivit
 
 ## Technology Stack
 
-- **Backend:** Java 17+, Spring Boot 3.5, Spring Data JPA, Hibernate (`ddl-auto: validate`), Flyway (`V1`–`V3`), Spring Security, JWT (`jjwt`), BCrypt, Bean Validation, SpringDoc OpenAPI / Swagger.
-- **Database:** MySQL 8+ (`openpath_db` on `127.0.0.1:3307` locally, configurable via `.env`).
+- **Backend:** Java 17+, Spring Boot 3.5, Spring Data JPA, Hibernate (`ddl-auto: validate`), Flyway (`V1`–`V4`), Spring Security, JWT (`jjwt`), BCrypt, Bean Validation, SpringDoc OpenAPI / Swagger.
+- **Database:** MySQL 8+ (`openpath_db` on `127.0.0.1:3306` locally via MySQL Workbench Local Instance 3306, configurable via `.env`).
 - **Frontend:** React 19, JavaScript, Vite, React Router, Axios, Bootstrap 5 + Bootstrap Icons, Recharts, PDF.js (`pdfjs-dist`), custom `#FFFFFF` / `#FFFEE8` / `#0E4F4A` responsive `theme.css` (`320px`–`1920px`).
 
 ---
@@ -51,7 +59,7 @@ cp .env.example .env
 ```
 Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` (32+ chars), and optional `DEMO_CONTRIBUTOR_*` / `DEMO_REVIEWER_*` / `AI_API_KEY` in `.env` (never commit `.env`).
 
-### 2. Start MySQL
+### 2. Verify MySQL (Local Instance 3306)
 ```bash
 ./scripts/start-local-mysql.sh
 ```

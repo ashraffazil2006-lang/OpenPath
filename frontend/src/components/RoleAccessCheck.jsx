@@ -9,7 +9,7 @@ const CHECKS = [
 ];
 
 /**
- * Live Day 1 demonstration of role-based authorization.
+ * Live demonstration of role-based authorization.
  * Each button calls a protected backend endpoint with the current JWT.
  * 200 = allowed for your role, 403 = signed in but wrong role.
  */
@@ -75,8 +75,8 @@ export default function RoleAccessCheck() {
         <div>
           <h2 id="access-check-title">Role access check</h2>
           <p>
-            These buttons call live Day 1 test endpoints with your JWT. Your own role is allowed;
-            the other two roles should return 403.
+            These buttons call live protected endpoints with your JWT. Your own role is allowed;
+            the other two roles return 403 Forbidden.
           </p>
         </div>
       </div>

@@ -63,12 +63,13 @@ check "GET /api/health returns 200" "$STATUS" "200"
 check "Health reports API UP" "$(jq -r '.status' "$TMP_DIR/health.json")" "UP"
 check "Health reports database UP" "$(jq -r '.database' "$TMP_DIR/health.json")" "UP"
 
-# ---------- Registration ----------
+# ---------- Registration (Learner) ----------
 REGISTER_BODY="$(jq -n --arg name "Smoke Learner" --arg email "$LEARNER_EMAIL" --arg password "$LEARNER_PASSWORD" \
-  '{name: $name, email: $email, password: $password, preferredLanguage: "Telugu", role: "REVIEWER"}')"
+  '{name: $name, email: $email, password: $password, preferredLanguage: "Telugu", role: "LEARNER"}')"
 STATUS="$(request POST /api/auth/register "" "$REGISTER_BODY" "$TMP_DIR/register.json")"
-check "POST /api/auth/register creates account (201)" "$STATUS" "201"
-check "Public registration always creates LEARNER" "$(jq -r '.user.role' "$TMP_DIR/register.json")" "LEARNER"
+check "POST /api/auth/register creates LEARNER account (201)" "$STATUS" "201"
+check "Learner registration stores LEARNER role" "$(jq -r '.user.role' "$TMP_DIR/register.json")" "LEARNER"
+check "Learner registration returns auto-login JWT" "$([ -n "$(jq -r '.token // empty' "$TMP_DIR/register.json")" ] && echo yes || echo no)" "yes"
 check "Registration response hides password hash" "$(jq -r 'has("passwordHash") or (.user | has("passwordHash"))' "$TMP_DIR/register.json")" "false"
 check "Preferred language is stored" "$(jq -r '.user.preferredLanguage' "$TMP_DIR/register.json")" "Telugu"
 
@@ -79,6 +80,42 @@ check "Duplicate email has clear message" "$(jq -r '.error' "$TMP_DIR/dup.json")
 STATUS="$(request POST /api/auth/register "" '{"name":"","email":"bad-email","password":"short"}' "$TMP_DIR/invalid.json")"
 check "Invalid registration payload returns 400" "$STATUS" "400"
 check "Validation returns field errors" "$(jq -r '.fieldErrors | keys | length' "$TMP_DIR/invalid.json")" "3"
+
+# ---------- Registration (Reviewer invitation-code security) ----------
+REVIEWER_SMOKE_EMAIL="smoke.${STAMP}.reviewer@openpath.local"
+REVIEWER_SMOKE_PW="SmokeReviewer123"
+
+STATUS="$(request POST /api/auth/register "" "$(jq -n --arg email "$REVIEWER_SMOKE_EMAIL" --arg password "$REVIEWER_SMOKE_PW" \
+  '{name: "Uninvited Reviewer", email: $email, password: $password, role: "REVIEWER"}')" "$TMP_DIR/rev-no-code.json")"
+check "Reviewer signup without invitation code is rejected (422)" "$STATUS" "422"
+
+STATUS="$(request POST /api/auth/register "" "$(jq -n --arg email "$REVIEWER_SMOKE_EMAIL" --arg password "$REVIEWER_SMOKE_PW" \
+  '{name: "Bad Code Reviewer", email: $email, password: $password, role: "REVIEWER", invitationCode: "invalid-code-0000"}')" "$TMP_DIR/rev-bad-code.json")"
+check "Reviewer signup with invalid invitation code is rejected (422)" "$STATUS" "422"
+
+if INVITE_OUT="$("$ROOT_DIR/scripts/issue-reviewer-invite.sh" 1 2>/dev/null)"; then
+  INVITE_CODE="$(printf '%s\n' "$INVITE_OUT" | sed -n 's/^Invitation code (shown once): //p' | tail -n 1)"
+else
+  INVITE_CODE=""
+fi
+check "Single-use Reviewer invitation code generated" "$([ -n "$INVITE_CODE" ] && echo yes || echo no)" "yes"
+
+STATUS="$(request POST /api/auth/register "" "$(jq -n --arg email "$REVIEWER_SMOKE_EMAIL" --arg password "$REVIEWER_SMOKE_PW" --arg code "$INVITE_CODE" \
+  '{name: "Smoke Reviewer", email: $email, password: $password, preferredLanguage: "English", role: "REVIEWER", invitationCode: $code}')" "$TMP_DIR/rev-ok.json")"
+check "Reviewer signup with valid invitation code succeeds (201)" "$STATUS" "201"
+check "Reviewer signup assigns REVIEWER role" "$(jq -r '.user.role' "$TMP_DIR/rev-ok.json")" "REVIEWER"
+
+STATUS="$(request POST /api/auth/login "" "$(jq -n --arg email "$REVIEWER_SMOKE_EMAIL" --arg password "$REVIEWER_SMOKE_PW" '{email: $email, password: $password}')" "$TMP_DIR/rev-smoke-login.json")"
+check "Invited Reviewer login returns 200" "$STATUS" "200"
+REV_SMOKE_TOKEN="$(jq -r '.token // empty' "$TMP_DIR/rev-smoke-login.json")"
+STATUS="$(request GET /api/test/reviewer "$REV_SMOKE_TOKEN" "" "$TMP_DIR/rev-smoke-own.json")"
+check "Invited Reviewer accesses /test/reviewer (200)" "$STATUS" "200"
+STATUS="$(request GET /api/test/learner "$REV_SMOKE_TOKEN" "" "$TMP_DIR/rev-smoke-learner.json")"
+check "Invited Reviewer is denied /test/learner (403)" "$STATUS" "403"
+
+STATUS="$(request POST /api/auth/register "" "$(jq -n --arg email "reuse.${STAMP}@openpath.local" --arg password "$REVIEWER_SMOKE_PW" --arg code "$INVITE_CODE" \
+  '{name: "Reuse Attempt", email: $email, password: $password, role: "REVIEWER", invitationCode: $code}')" "$TMP_DIR/rev-reuse.json")"
+check "Reusing single-use invitation code is rejected (422)" "$STATUS" "422"
 
 # ---------- Login ----------
 STATUS="$(request POST /api/auth/login "" "$(jq -n --arg email "$LEARNER_EMAIL" '{email: $email, password: "WrongPassword123"}')" "$TMP_DIR/wrong-login.json")"

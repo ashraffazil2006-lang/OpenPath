@@ -35,7 +35,7 @@ public class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Register a new Learner account (public)")
+    @Operation(summary = "Register a Learner, Contributor, or invited Reviewer account (public)")
     public RegisterResponse register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request);
     }

@@ -56,22 +56,34 @@ export default function ContributorDashboard() {
 
       <div className="op-kpi-grid">
         <div className="op-kpi-card">
-          <span className="op-kpi-label">Total Submissions</span>
+          <div className="op-kpi-head">
+            <span className="op-kpi-label">Total Submissions</span>
+            <span className="op-kpi-icon" aria-hidden="true"><i className="bi bi-journal-text"></i></span>
+          </div>
           <strong className="op-kpi-val">{submissions.length}</strong>
-          <span className="op-muted-sm">{approvedCount} approved & published</span>
+          <span className="op-muted-sm">{approvedCount} approved &amp; published</span>
         </div>
         <div className="op-kpi-card">
-          <span className="op-kpi-label">Pending Review</span>
+          <div className="op-kpi-head">
+            <span className="op-kpi-label">Pending Review</span>
+            <span className="op-kpi-icon" aria-hidden="true"><i className="bi bi-hourglass-split"></i></span>
+          </div>
           <strong className="op-kpi-val">{pendingCount}</strong>
           <span className="op-muted-sm">{changesCount} need corrections</span>
         </div>
         <div className="op-kpi-card">
-          <span className="op-kpi-label">Learning Paths</span>
+          <div className="op-kpi-head">
+            <span className="op-kpi-label">Learning Paths</span>
+            <span className="op-kpi-icon" aria-hidden="true"><i className="bi bi-signpost-2"></i></span>
+          </div>
           <strong className="op-kpi-val">{paths.length}</strong>
           <span className="op-muted-sm">Created roadmaps</span>
         </div>
         <div className="op-kpi-card">
-          <span className="op-kpi-label">Learner Feedback</span>
+          <div className="op-kpi-head">
+            <span className="op-kpi-label">Learner Feedback</span>
+            <span className="op-kpi-icon" aria-hidden="true"><i className="bi bi-star"></i></span>
+          </div>
           <strong className="op-kpi-val">{ratings.length}</strong>
           <span className="op-muted-sm">Ratings received</span>
         </div>

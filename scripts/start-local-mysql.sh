@@ -1,52 +1,42 @@
 #!/usr/bin/env bash
-# Starts the dedicated OpenPath MySQL instance on port 3307 (Homebrew MySQL).
-# It does NOT touch another MySQL server that may already be using port 3306.
-# This is the same instance that was started manually during Day 1 setup.
+# Verifies connectivity to OpenPath's configured MySQL instance (Local Instance 3306).
+# Does NOT launch or depend on the legacy Homebrew port 3307 instance, and does NOT
+# touch passwords or other databases.
 
 set -euo pipefail
 
-MYSQLD="${MYSQLD:-/opt/homebrew/opt/mysql/bin/mysqld}"
-MYSQLADMIN="${MYSQLADMIN:-/opt/homebrew/opt/mysql/bin/mysqladmin}"
-DATADIR="${OPENPATH_MYSQL_DATADIR:-/opt/homebrew/var/mysql}"
-SOCKET="/tmp/openpath-mysql.sock"
-PORT="${OPENPATH_MYSQL_PORT:-3307}"
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+if [ -f "$ROOT_DIR/.env" ]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "$ROOT_DIR/.env"
+  set +a
+fi
 
-if [ ! -x "$MYSQLD" ]; then
-  echo "MySQL server binary not found at $MYSQLD"
-  echo "Install it with: brew install mysql"
+HOST="${DB_HOST:-127.0.0.1}"
+PORT="${DB_PORT:-3306}"
+DB_NAME="${DB_NAME:-openpath_db}"
+DB_USER="${DB_USERNAME:-openpath_user}"
+
+MYSQL_BIN="${MYSQL_BIN:-$(command -v mysql || echo /opt/homebrew/opt/mysql/bin/mysql)}"
+if [ ! -x "$MYSQL_BIN" ]; then
+  echo "mysql client not found in PATH or at /opt/homebrew/opt/mysql/bin/mysql." >&2
   exit 1
 fi
 
-if "$MYSQLADMIN" --socket="$SOCKET" -u root ping >/dev/null 2>&1; then
-  echo "OpenPath MySQL is already running on port $PORT (socket $SOCKET)."
-  exit 0
-fi
-
-if [ ! -d "$DATADIR/mysql" ]; then
-  echo "MySQL data directory is not initialized: $DATADIR"
-  echo "Homebrew initializes it automatically when you run: brew install mysql"
-  exit 1
-fi
-
-nohup "$MYSQLD" \
-  --datadir="$DATADIR" \
-  --port="$PORT" \
-  --socket="$SOCKET" \
-  --mysqlx-port=33070 \
-  --mysqlx-socket=/tmp/openpath-mysqlx.sock \
-  --pid-file="$DATADIR/openpath.pid" \
-  --log-error="$DATADIR/openpath.err" \
-  >/dev/null 2>&1 &
-
-echo "Starting OpenPath MySQL on port $PORT..."
-for _ in $(seq 1 30); do
-  if "$MYSQLADMIN" --socket="$SOCKET" -u root ping >/dev/null 2>&1; then
-    echo "OpenPath MySQL is running on port $PORT (socket $SOCKET)."
+if [ -n "${DB_PASSWORD:-}" ]; then
+  if MYSQL_PWD="$DB_PASSWORD" "$MYSQL_BIN" -h "$HOST" -P "$PORT" --protocol=TCP -u "$DB_USER" "$DB_NAME" -e "SELECT 1;" >/dev/null 2>&1; then
+    echo "OpenPath MySQL is ready on $HOST:$PORT (database: $DB_NAME, user: $DB_USER)."
     exit 0
   fi
-  sleep 1
-done
+fi
 
-echo "MySQL did not start in time. Check $DATADIR/openpath.err"
-tail -10 "$DATADIR/openpath.err" 2>/dev/null || true
+# Fallback TCP port liveness check without printing credentials
+if nc -z "$HOST" "$PORT" >/dev/null 2>&1; then
+  echo "MySQL TCP port $PORT is listening on $HOST, but authentication for $DB_USER failed or DB_PASSWORD is missing in .env." >&2
+  exit 1
+fi
+
+echo "MySQL Server is not listening on $HOST:$PORT." >&2
+echo "Start Local Instance $PORT in macOS System Settings -> MySQL (or MySQL Workbench)." >&2
 exit 1

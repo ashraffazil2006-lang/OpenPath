@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 /**
  * OpenPath brand mark: a simple winding path from one dot to another.
  */
-export default function Logo({ light = false }) {
+export default function Logo({ light = false, to = '/' }) {
   return (
-    <Link to="/" className={`op-brand ${light ? 'op-brand-light' : ''}`} aria-label="OpenPath home">
+    <Link to={to} className={`op-brand ${light ? 'op-brand-light' : ''}`} aria-label="OpenPath home">
       <svg className="op-brand-mark" viewBox="0 0 40 40" aria-hidden="true">
         <rect width="40" height="40" rx="12" fill={light ? '#FFFEE8' : '#0E4F4A'} />
         <path

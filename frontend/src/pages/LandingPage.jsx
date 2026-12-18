@@ -39,7 +39,7 @@ const SOLUTION_FEATURES = [
   {
     icon: 'bi-graph-up-arrow',
     title: 'Track your own progress',
-    text: 'Bookmark useful resources and record each completed step. Later modules will add study goals, a planner and progress graphs.',
+    text: 'Bookmark useful resources, set 30-day study goals, schedule daily tasks and monitor progress with real-data charts.',
   },
 ];
 
@@ -53,7 +53,7 @@ const ROLES = [
       'Search and filter educational resources.',
       'Set learning preferences such as language.',
       'Bookmark resources and enroll in learning paths.',
-      'Track learning progress; goals and study schedules arrive in future modules.',
+      'Create study goals, daily schedules and track your progress.',
     ],
   },
   {
@@ -351,8 +351,8 @@ export default function LandingPage() {
                 left behind.
               </p>
               <p className="op-sdg-honesty">
-                Day 1 is a foundation, not an impact claim. We will measure educational outcomes
-                only after real usage data is collected.
+                Metrics reflect platform activity — views, enrollments and completed steps — rather
+                than unverified impact claims.
               </p>
             </div>
 

@@ -6,7 +6,7 @@ spring:
     name: openpath-backend
 
   datasource:
-    # Supports local .env (DB_HOST/DB_PORT=3307) as well as Railway MySQL private networking (MYSQLHOST/MYSQLPORT).
+    # Supports local .env (DB_HOST=127.0.0.1, DB_PORT=3306) as well as Railway MySQL private networking (MYSQLHOST/MYSQLPORT).
     url: jdbc:mysql://${DB_HOST:${MYSQLHOST:127.0.0.1}}:${DB_PORT:${MYSQLPORT:3306}}/${DB_NAME:${MYSQLDATABASE:openpath_db}}?createDatabaseIfNotExist=${DB_CREATE_IF_NOT_EXISTS:true}&useSSL=${DB_USE_SSL:false}&allowPublicKeyRetrieval=true&serverTimezone=UTC
     username: ${DB_USERNAME:${MYSQLUSER:openpath_user}}
     password: ${DB_PASSWORD:${MYSQLPASSWORD:}}

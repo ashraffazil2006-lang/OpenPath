@@ -1,89 +1,408 @@
-import { NavLink } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { getUnreadNotificationCount } from '../api/resourceApi';
 import { useAuth } from '../context/AuthContext';
-import { formatRole, getInitials } from '../utils/roles';
+import { formatRole, getInitials, getRoleHome } from '../utils/roles';
+import Logo from './Logo';
 
-const ROLE_MENUS = {
-  LEARNER: [
-    { to: '/dashboard/learner', label: 'Dashboard', icon: 'bi-speedometer2' },
-    { to: '/learner/explore', label: 'Explore Resources', icon: 'bi-compass' },
-    { to: '/learner/paths', label: 'Learning Paths', icon: 'bi-signpost-split' },
-    { to: '/learner/progress', label: 'My Progress', icon: 'bi-check2-square' },
-    { to: '/learner/goals', label: 'Study Goals', icon: 'bi-bullseye' },
-    { to: '/learner/tasks', label: 'Task Manager', icon: 'bi-list-check' },
-    { to: '/learner/calendar', label: 'Calendar & Heatmap', icon: 'bi-calendar3' },
-    { to: '/learner/community', label: 'Community Plans', icon: 'bi-people' },
-    { to: '/learner/ai-companion', label: 'AI Companion', icon: 'bi-stars' },
-    { to: '/learner/bookmarks', label: 'Bookmarks', icon: 'bi-bookmark-heart' },
-    { to: '/learner/notifications', label: 'Notifications', icon: 'bi-bell' },
-    { to: '/learner/preferences', label: 'Profile & Preferences', icon: 'bi-sliders' },
-  ],
-  CONTRIBUTOR: [
-    { to: '/dashboard/contributor', label: 'Dashboard', icon: 'bi-speedometer2' },
-    { to: '/contributor/add-resource', label: 'Add Resource', icon: 'bi-plus-square' },
-    { to: '/contributor/submissions', label: 'My Submissions', icon: 'bi-folder2-open' },
-    { to: '/contributor/accessibility-guide', label: 'Accessibility Checklist', icon: 'bi-universal-access-circle' },
-    { to: '/contributor/paths', label: 'Learning-Path Builder', icon: 'bi-diagram-3' },
-    { to: '/contributor/feedback', label: 'Feedback & Ratings', icon: 'bi-chat-left-text' },
-  ],
-  REVIEWER: [
-    { to: '/dashboard/reviewer', label: 'Dashboard', icon: 'bi-speedometer2' },
-    { to: '/reviewer/queue', label: 'Pending Review Queue', icon: 'bi-clipboard2-check' },
-    { to: '/reviewer/decisions', label: 'Approvals & Corrections', icon: 'bi-patch-check' },
-    { to: '/reviewer/published', label: 'Published Resources', icon: 'bi-globe2' },
-    { to: '/reviewer/analytics', label: 'Analytics & SDG Reports', icon: 'bi-bar-chart-line' },
-    { to: '/reviewer/moderation', label: 'Moderation Queue', icon: 'bi-flag' },
-  ],
-};
+const LEARNER_SECTIONS = [
+  {
+    title: null,
+    items: [
+      { to: '/dashboard/learner', label: 'Dashboard', icon: 'bi-grid' },
+    ],
+  },
+  {
+    title: 'Learn',
+    items: [
+      { to: '/learner/explore', label: 'Explore Resources', icon: 'bi-compass' },
+      { to: '/learner/paths', label: 'Learning Paths', icon: 'bi-signpost-split' },
+      { to: '/learner/progress', label: 'My Progress', icon: 'bi-graph-up' },
+      { to: '/learner/bookmarks', label: 'Bookmarks', icon: 'bi-bookmark' },
+    ],
+  },
+  {
+    title: 'Plan',
+    items: [
+      { to: '/learner/goals', label: 'Study Goals', icon: 'bi-bullseye' },
+      { to: '/learner/tasks', label: 'Task Manager', icon: 'bi-check2-square' },
+      { to: '/learner/calendar', label: 'Calendar & Heatmap', icon: 'bi-calendar3' },
+    ],
+  },
+  {
+    title: 'Connect',
+    items: [
+      { to: '/learner/community', label: 'Community Plans', icon: 'bi-people' },
+      { to: '/learner/ai-companion', label: 'AI Companion', icon: 'bi-chat-square-text' },
+    ],
+  },
+];
+
+const CONTRIBUTOR_SECTIONS = [
+  {
+    title: null,
+    items: [
+      { to: '/dashboard/contributor', label: 'Dashboard', icon: 'bi-grid' },
+    ],
+  },
+  {
+    title: 'Create',
+    items: [
+      { to: '/contributor/add-resource', label: 'Add Resource', icon: 'bi-plus-square' },
+      { to: '/contributor/submissions', label: 'My Resources', icon: 'bi-folder2-open' },
+      { to: '/contributor/paths', label: 'Learning Paths', icon: 'bi-diagram-3' },
+    ],
+  },
+  {
+    title: 'Quality',
+    items: [
+      { to: '/contributor/accessibility-guide', label: 'Accessibility Guide', icon: 'bi-universal-access' },
+      { to: '/contributor/feedback', label: 'Feedback & Ratings', icon: 'bi-chat-left-text' },
+    ],
+  },
+];
+
+const REVIEWER_SECTIONS = [
+  {
+    title: null,
+    items: [
+      { to: '/dashboard/reviewer', label: 'Dashboard', icon: 'bi-grid' },
+    ],
+  },
+  {
+    title: 'Review',
+    items: [
+      { to: '/reviewer/queue', label: 'Pending Queue', icon: 'bi-clipboard2-check' },
+      { to: '/reviewer/decisions', label: 'Review History', icon: 'bi-clock-history' },
+    ],
+  },
+  {
+    title: 'Catalogue & Impact',
+    items: [
+      { to: '/reviewer/published', label: 'Published Resources', icon: 'bi-check2-square' },
+      { to: '/reviewer/analytics', label: 'Reports & Analytics', icon: 'bi-bar-chart' },
+      { to: '/reviewer/moderation', label: 'Moderation', icon: 'bi-flag' },
+    ],
+  },
+];
+
+function getSectionsForRole(role) {
+  if (role === 'CONTRIBUTOR') return CONTRIBUTOR_SECTIONS;
+  if (role === 'REVIEWER') return REVIEWER_SECTIONS;
+  return LEARNER_SECTIONS;
+}
 
 /**
- * Shared role workspace shell with responsive sidebar navigation on desktop
- * and horizontal scrollable pill navigation on tablet/mobile.
+ * Full-width educational workspace shell:
+ * - White 248px collapsible sidebar with all primary navigation visible on desktop
+ * - Soft cream #FAF9F5 canvas with centered 1280px max content area
+ * - Clean top bar with search, notifications bell, and user profile dropdown
  */
-export default function WorkspaceLayout({ eyebrow, title, subtitle, actions, children }) {
-  const { user } = useAuth();
-  const menu = ROLE_MENUS[user?.role] || [];
+export default function WorkspaceLayout({
+  eyebrow,
+  title,
+  subtitle,
+  actions,
+  hideHeader = false,
+  children,
+}) {
+  const { user, welcomeMessage, dismissWelcome, logout } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const role = user?.role || 'LEARNER';
+  const sections = getSectionsForRole(role);
+  const firstName = user?.name?.trim().split(/\s+/)[0] || 'Member';
+  const capitalizedFirstName = firstName.charAt(0).toUpperCase() + firstName.slice(1);
+
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [globalQuery, setGlobalQuery] = useState('');
+
+  const profileMenuRef = useRef(null);
+
+  useEffect(() => {
+    setMobileOpen(false);
+    setProfileOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadUnread() {
+      if (!user) return;
+      try {
+        const res = await getUnreadNotificationCount();
+        if (active && typeof res?.unreadCount === 'number') {
+          setUnreadCount(res.unreadCount);
+        }
+      } catch {
+        // Non-blocking badge check
+      }
+    }
+    loadUnread();
+    return () => { active = false; };
+  }, [user, location.pathname]);
+
+  useEffect(() => {
+    function handleOutside(event) {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
+        setProfileOpen(false);
+      }
+    }
+    function handleEscape(event) {
+      if (event.key === 'Escape') {
+        setProfileOpen(false);
+        setMobileOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, []);
+
+  const homePath = getRoleHome(role);
+  const notificationsPath = role === 'LEARNER'
+    ? '/learner/notifications'
+    : role === 'CONTRIBUTOR'
+      ? '/contributor/feedback'
+      : '/reviewer/queue';
+  const settingsPath = role === 'LEARNER' ? '/learner/preferences' : homePath;
+
+  function handleLogout() {
+    logout();
+    navigate('/login', { replace: true });
+  }
+
+  function handleGlobalSearch(e) {
+    e.preventDefault();
+    const trimmed = globalQuery.trim();
+    if (role === 'LEARNER') {
+      navigate(trimmed ? `/learner/explore?q=${encodeURIComponent(trimmed)}` : '/learner/explore');
+    } else if (role === 'CONTRIBUTOR') {
+      navigate('/contributor/submissions');
+    } else {
+      navigate('/reviewer/published');
+    }
+  }
 
   return (
-    <section className="op-workspace">
-      <div className="op-container">
-        <div className="op-workspace-grid">
-          <aside className="op-sidebar" aria-label="Workspace navigation">
-            <div className="op-sidebar-user">
-              <span className="op-avatar" aria-hidden="true">{getInitials(user?.name)}</span>
-              <div>
-                <strong>{user?.name}</strong>
-                <span>{formatRole(user?.role)} · {user?.preferredLanguage || 'English'}</span>
-              </div>
-            </div>
+    <div className={`op-shell ${collapsed ? 'op-shell-collapsed' : ''}`}>
+      {mobileOpen && (
+        <div
+          className="op-shell-backdrop"
+          aria-hidden="true"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
 
-            <nav className="op-sidebar-nav">
-              {menu.map((item) => (
+      <aside
+        id="op-workspace-sidebar"
+        className={`op-shell-sidebar ${mobileOpen ? 'op-shell-sidebar-open' : ''}`}
+        aria-label="Workspace navigation"
+      >
+        <div className="op-shell-sidebar-head">
+          <Logo to={homePath} />
+          <button
+            type="button"
+            className="op-shell-close-mobile"
+            aria-label="Close navigation sidebar"
+            onClick={() => setMobileOpen(false)}
+          >
+            <i className="bi bi-x-lg" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <nav className="op-shell-nav" aria-label="Primary navigation">
+          {sections.map((section, idx) => (
+            <div key={section.title || `top-${idx}`} className="op-shell-section">
+              {section.title && (
+                <div className="op-shell-section-label">{section.title}</div>
+              )}
+              {section.items.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  className={({ isActive }) => `op-sidebar-link ${isActive ? 'op-sidebar-link-active' : ''}`}
+                  title={collapsed ? item.label : undefined}
+                  className={({ isActive }) => `op-shell-link ${isActive ? 'op-shell-link-active' : ''}`}
                 >
                   <i className={`bi ${item.icon}`} aria-hidden="true"></i>
-                  <span>{item.label}</span>
+                  <span className="op-shell-link-label">{item.label}</span>
                 </NavLink>
               ))}
-            </nav>
-          </aside>
-
-          <div className="op-workspace-main">
-            <div className="op-workspace-head">
-              <div>
-                {eyebrow && <span className="op-eyebrow">{eyebrow}</span>}
-                <h1>{title}</h1>
-                {subtitle && <p className="op-workspace-sub">{subtitle}</p>}
-              </div>
-              {actions && <div className="op-workspace-actions">{actions}</div>}
             </div>
+          ))}
+        </nav>
+
+        <div className="op-shell-sidebar-foot">
+          {role === 'LEARNER' ? (
+            <NavLink
+              to="/learner/preferences"
+              title={collapsed ? 'Settings' : undefined}
+              className={({ isActive }) => `op-shell-link ${isActive ? 'op-shell-link-active' : ''}`}
+            >
+              <i className="bi bi-gear" aria-hidden="true"></i>
+              <span className="op-shell-link-label">Settings</span>
+            </NavLink>
+          ) : (
+            <button
+              type="button"
+              className="op-shell-link op-shell-signout"
+              title={collapsed ? 'Sign out' : undefined}
+              onClick={handleLogout}
+            >
+              <i className="bi bi-box-arrow-right" aria-hidden="true"></i>
+              <span className="op-shell-link-label">Sign out</span>
+            </button>
+          )}
+        </div>
+      </aside>
+
+      <div className="op-shell-body">
+        <header className="op-shell-topbar">
+          <div className="op-shell-topbar-left">
+            <button
+              type="button"
+              className="op-topbar-icon-btn op-topbar-mobile-btn"
+              aria-label="Open navigation sidebar"
+              aria-expanded={mobileOpen}
+              aria-controls="op-workspace-sidebar"
+              onClick={() => setMobileOpen((open) => !open)}
+            >
+              <i className="bi bi-list" aria-hidden="true"></i>
+            </button>
+
+            <button
+              type="button"
+              className="op-topbar-icon-btn op-topbar-collapse-btn"
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-pressed={collapsed}
+              onClick={() => setCollapsed((c) => !c)}
+            >
+              <i className="bi bi-layout-sidebar" aria-hidden="true"></i>
+            </button>
+
+            {role === 'LEARNER' ? (
+              <form className="op-topbar-search" onSubmit={handleGlobalSearch} role="search">
+                <i className="bi bi-search" aria-hidden="true"></i>
+                <label htmlFor="op-global-search" className="visually-hidden">Search resources and paths</label>
+                <input
+                  id="op-global-search"
+                  type="search"
+                  placeholder="Search resources and paths"
+                  value={globalQuery}
+                  onChange={(e) => setGlobalQuery(e.target.value)}
+                />
+              </form>
+            ) : (
+              <span className="op-topbar-role-label">
+                {formatRole(role)} Workspace
+              </span>
+            )}
+          </div>
+
+          <div className="op-shell-topbar-right">
+            <Link
+              to={notificationsPath}
+              className="op-topbar-icon-btn op-topbar-bell"
+              aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
+            >
+              <i className="bi bi-bell" aria-hidden="true"></i>
+              {unreadCount > 0 && (
+                <span className="op-topbar-dot" aria-hidden="true">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </Link>
+
+            <div className="op-profile-menu-wrap" ref={profileMenuRef}>
+              <button
+                type="button"
+                className="op-profile-trigger"
+                aria-expanded={profileOpen}
+                aria-haspopup="menu"
+                onClick={() => setProfileOpen((open) => !open)}
+              >
+                <span className="op-avatar op-avatar-sm" aria-hidden="true">{getInitials(user?.name)}</span>
+                <span className="op-profile-first-name">{capitalizedFirstName}</span>
+                <i className="bi bi-chevron-down op-profile-chevron" aria-hidden="true"></i>
+              </button>
+
+              {profileOpen && (
+                <div className="op-profile-dropdown" role="menu">
+                  <div className="op-profile-dropdown-head">
+                    <strong>{user?.name}</strong>
+                    <span>{user?.email}</span>
+                  </div>
+                  {role === 'LEARNER' && (
+                    <>
+                      <Link to={settingsPath} className="op-profile-dropdown-item" role="menuitem">
+                        <i className="bi bi-person" aria-hidden="true"></i>
+                        <span>My Profile</span>
+                      </Link>
+                      <Link to={settingsPath} className="op-profile-dropdown-item" role="menuitem">
+                        <i className="bi bi-sliders" aria-hidden="true"></i>
+                        <span>Preferences</span>
+                      </Link>
+                      <Link to={settingsPath} className="op-profile-dropdown-item" role="menuitem">
+                        <i className="bi bi-gear" aria-hidden="true"></i>
+                        <span>Settings</span>
+                      </Link>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    className="op-profile-dropdown-item op-profile-dropdown-danger"
+                    role="menuitem"
+                    onClick={handleLogout}
+                  >
+                    <i className="bi bi-box-arrow-right" aria-hidden="true"></i>
+                    <span>Sign Out</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <main id="main-content" tabIndex={-1} className="op-shell-main">
+          <div className="op-shell-inner">
+            {welcomeMessage && (
+              <div className="op-welcome-toast" role="status">
+                <div className="op-welcome-toast-copy">
+                  <i className="bi bi-check-circle-fill" aria-hidden="true"></i>
+                  <span>{welcomeMessage}</span>
+                </div>
+                <button
+                  type="button"
+                  className="op-welcome-toast-close"
+                  aria-label="Dismiss welcome message"
+                  onClick={dismissWelcome}
+                >
+                  <i className="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+              </div>
+            )}
+
+            {!hideHeader && title && (
+              <div className="op-page-head">
+                <div>
+                  {eyebrow && <span className="op-page-eyebrow">{eyebrow}</span>}
+                  <h1>{title}</h1>
+                  {subtitle && <p className="op-page-sub">{subtitle}</p>}
+                </div>
+                {actions && <div className="op-page-actions">{actions}</div>}
+              </div>
+            )}
 
             {children}
           </div>
-        </div>
+        </main>
       </div>
-    </section>
+    </div>
   );
 }

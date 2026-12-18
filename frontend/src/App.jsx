@@ -56,61 +56,79 @@ function ScrollManager() {
   return null;
 }
 
+function AppShell() {
+  const location = useLocation();
+  const isWorkspaceRoute = /^\/(dashboard|learner|contributor|reviewer)(\/|$)/.test(location.pathname);
+
+  const appRoutes = (
+    <Routes>
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+
+      {/* Learner Routes */}
+      <Route path="/dashboard/learner" element={<ProtectedRoute allowedRole="LEARNER"><LearnerDashboard /></ProtectedRoute>} />
+      <Route path="/learner/explore" element={<ProtectedRoute allowedRole="LEARNER"><ExploreResourcesPage /></ProtectedRoute>} />
+      <Route path="/learner/resources/:id" element={<ProtectedRoute allowedRole="LEARNER"><ResourceDetailPage /></ProtectedRoute>} />
+      <Route path="/learner/paths" element={<ProtectedRoute allowedRole="LEARNER"><LearningPathsPage /></ProtectedRoute>} />
+      <Route path="/learner/progress" element={<ProtectedRoute allowedRole="LEARNER"><LearningProgressPage /></ProtectedRoute>} />
+      <Route path="/learner/goals" element={<ProtectedRoute allowedRole="LEARNER"><StudyGoalsPage /></ProtectedRoute>} />
+      <Route path="/learner/tasks" element={<ProtectedRoute allowedRole="LEARNER"><TaskManagerPage /></ProtectedRoute>} />
+      <Route path="/learner/calendar" element={<ProtectedRoute allowedRole="LEARNER"><CalendarPage /></ProtectedRoute>} />
+      <Route path="/learner/community" element={<ProtectedRoute allowedRole="LEARNER"><CommunityPage /></ProtectedRoute>} />
+      <Route path="/learner/ai-companion" element={<ProtectedRoute allowedRole="LEARNER"><AiCompanionPage /></ProtectedRoute>} />
+      <Route path="/learner/bookmarks" element={<ProtectedRoute allowedRole="LEARNER"><BookmarksPage /></ProtectedRoute>} />
+      <Route path="/learner/notifications" element={<ProtectedRoute allowedRole="LEARNER"><NotificationsPage /></ProtectedRoute>} />
+      <Route path="/learner/preferences" element={<ProtectedRoute allowedRole="LEARNER"><PreferencesPage /></ProtectedRoute>} />
+
+      {/* Contributor Routes */}
+      <Route path="/dashboard/contributor" element={<ProtectedRoute allowedRole="CONTRIBUTOR"><ContributorDashboard /></ProtectedRoute>} />
+      <Route path="/contributor/add-resource" element={<ProtectedRoute allowedRole="CONTRIBUTOR"><AddResourcePage /></ProtectedRoute>} />
+      <Route path="/contributor/edit-resource/:id" element={<ProtectedRoute allowedRole="CONTRIBUTOR"><AddResourcePage /></ProtectedRoute>} />
+      <Route path="/contributor/submissions" element={<ProtectedRoute allowedRole="CONTRIBUTOR"><MySubmissionsPage /></ProtectedRoute>} />
+      <Route path="/contributor/accessibility-guide" element={<ProtectedRoute allowedRole="CONTRIBUTOR"><AccessibilityGuidePage /></ProtectedRoute>} />
+      <Route path="/contributor/paths" element={<ProtectedRoute allowedRole="CONTRIBUTOR"><LearningPathBuilderPage /></ProtectedRoute>} />
+      <Route path="/contributor/feedback" element={<ProtectedRoute allowedRole="CONTRIBUTOR"><ContributorFeedbackPage /></ProtectedRoute>} />
+
+      {/* Reviewer Routes */}
+      <Route path="/dashboard/reviewer" element={<ProtectedRoute allowedRole="REVIEWER"><ReviewerDashboard /></ProtectedRoute>} />
+      <Route path="/reviewer/queue" element={<ProtectedRoute allowedRole="REVIEWER"><PendingQueuePage /></ProtectedRoute>} />
+      <Route path="/reviewer/review/:id" element={<ProtectedRoute allowedRole="REVIEWER"><ResourceReviewPage /></ProtectedRoute>} />
+      <Route path="/reviewer/decisions" element={<ProtectedRoute allowedRole="REVIEWER"><ReviewerDecisionsPage /></ProtectedRoute>} />
+      <Route path="/reviewer/published" element={<ProtectedRoute allowedRole="REVIEWER"><PublishedResourcesPage /></ProtectedRoute>} />
+      <Route path="/reviewer/analytics" element={<ProtectedRoute allowedRole="REVIEWER"><ReviewerAnalyticsPage /></ProtectedRoute>} />
+      <Route path="/reviewer/moderation" element={<ProtectedRoute allowedRole="REVIEWER"><ModerationQueuePage /></ProtectedRoute>} />
+
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+
+  if (isWorkspaceRoute) {
+    return (
+      <div className="op-app">
+        {appRoutes}
+      </div>
+    );
+  }
+
+  return (
+    <div className="op-app">
+      <Navbar />
+      <main id="main-content" tabIndex={-1}>
+        {appRoutes}
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
         <ScrollManager />
         <a className="op-skip-link" href="#main-content">Skip to main content</a>
-
-        <div className="op-app">
-          <Navbar />
-
-          <main id="main-content" tabIndex={-1}>
-            <Routes>
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-
-              {/* Learner Routes */}
-              <Route path="/dashboard/learner" element={<ProtectedRoute allowedRole="LEARNER"><LearnerDashboard /></ProtectedRoute>} />
-              <Route path="/learner/explore" element={<ProtectedRoute allowedRole="LEARNER"><ExploreResourcesPage /></ProtectedRoute>} />
-              <Route path="/learner/resources/:id" element={<ProtectedRoute allowedRole="LEARNER"><ResourceDetailPage /></ProtectedRoute>} />
-              <Route path="/learner/paths" element={<ProtectedRoute allowedRole="LEARNER"><LearningPathsPage /></ProtectedRoute>} />
-              <Route path="/learner/progress" element={<ProtectedRoute allowedRole="LEARNER"><LearningProgressPage /></ProtectedRoute>} />
-              <Route path="/learner/goals" element={<ProtectedRoute allowedRole="LEARNER"><StudyGoalsPage /></ProtectedRoute>} />
-              <Route path="/learner/tasks" element={<ProtectedRoute allowedRole="LEARNER"><TaskManagerPage /></ProtectedRoute>} />
-              <Route path="/learner/calendar" element={<ProtectedRoute allowedRole="LEARNER"><CalendarPage /></ProtectedRoute>} />
-              <Route path="/learner/community" element={<ProtectedRoute allowedRole="LEARNER"><CommunityPage /></ProtectedRoute>} />
-              <Route path="/learner/ai-companion" element={<ProtectedRoute allowedRole="LEARNER"><AiCompanionPage /></ProtectedRoute>} />
-              <Route path="/learner/bookmarks" element={<ProtectedRoute allowedRole="LEARNER"><BookmarksPage /></ProtectedRoute>} />
-              <Route path="/learner/notifications" element={<ProtectedRoute allowedRole="LEARNER"><NotificationsPage /></ProtectedRoute>} />
-              <Route path="/learner/preferences" element={<ProtectedRoute allowedRole="LEARNER"><PreferencesPage /></ProtectedRoute>} />
-
-              {/* Contributor Routes */}
-              <Route path="/dashboard/contributor" element={<ProtectedRoute allowedRole="CONTRIBUTOR"><ContributorDashboard /></ProtectedRoute>} />
-              <Route path="/contributor/add-resource" element={<ProtectedRoute allowedRole="CONTRIBUTOR"><AddResourcePage /></ProtectedRoute>} />
-              <Route path="/contributor/edit-resource/:id" element={<ProtectedRoute allowedRole="CONTRIBUTOR"><AddResourcePage /></ProtectedRoute>} />
-              <Route path="/contributor/submissions" element={<ProtectedRoute allowedRole="CONTRIBUTOR"><MySubmissionsPage /></ProtectedRoute>} />
-              <Route path="/contributor/accessibility-guide" element={<ProtectedRoute allowedRole="CONTRIBUTOR"><AccessibilityGuidePage /></ProtectedRoute>} />
-              <Route path="/contributor/paths" element={<ProtectedRoute allowedRole="CONTRIBUTOR"><LearningPathBuilderPage /></ProtectedRoute>} />
-              <Route path="/contributor/feedback" element={<ProtectedRoute allowedRole="CONTRIBUTOR"><ContributorFeedbackPage /></ProtectedRoute>} />
-
-              {/* Reviewer Routes */}
-              <Route path="/dashboard/reviewer" element={<ProtectedRoute allowedRole="REVIEWER"><ReviewerDashboard /></ProtectedRoute>} />
-              <Route path="/reviewer/queue" element={<ProtectedRoute allowedRole="REVIEWER"><PendingQueuePage /></ProtectedRoute>} />
-              <Route path="/reviewer/review/:id" element={<ProtectedRoute allowedRole="REVIEWER"><ResourceReviewPage /></ProtectedRoute>} />
-              <Route path="/reviewer/decisions" element={<ProtectedRoute allowedRole="REVIEWER"><ReviewerDecisionsPage /></ProtectedRoute>} />
-              <Route path="/reviewer/published" element={<ProtectedRoute allowedRole="REVIEWER"><PublishedResourcesPage /></ProtectedRoute>} />
-              <Route path="/reviewer/analytics" element={<ProtectedRoute allowedRole="REVIEWER"><ReviewerAnalyticsPage /></ProtectedRoute>} />
-              <Route path="/reviewer/moderation" element={<ProtectedRoute allowedRole="REVIEWER"><ModerationQueuePage /></ProtectedRoute>} />
-
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-          </main>
-
-          <Footer />
-        </div>
+        <AppShell />
       </AuthProvider>
     </BrowserRouter>
   );

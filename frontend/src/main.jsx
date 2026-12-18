@@ -1,9 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 
-// Bundled fonts keep the design consistent even without internet access.
-import '@fontsource-variable/manrope';
-import '@fontsource-variable/fraunces';
+// Locally bundled Inter variable font keeps typography consistent on low-bandwidth connections.
+import '@fontsource-variable/inter';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import './styles/theme.css';

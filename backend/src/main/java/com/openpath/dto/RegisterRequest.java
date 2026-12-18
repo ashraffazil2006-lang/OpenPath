@@ -2,11 +2,16 @@ package com.openpath.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
  * Data sent by the frontend to POST /api/auth/register.
- * Notice there is no "role" field: the server always creates a LEARNER.
+ *
+ * The server never trusts the client blindly:
+ * - role must be LEARNER, CONTRIBUTOR, or REVIEWER;
+ * - REVIEWER additionally needs a valid single-use invitation code;
+ * - the stored role is set by AuthService after those checks.
  */
 public record RegisterRequest(
         @NotBlank(message = "Name is required.")
@@ -23,6 +28,15 @@ public record RegisterRequest(
         String password,
 
         @Size(max = 50, message = "Preferred language must be at most 50 characters.")
-        String preferredLanguage
+        String preferredLanguage,
+
+        @Pattern(
+                regexp = "LEARNER|CONTRIBUTOR|REVIEWER",
+                message = "Role must be LEARNER, CONTRIBUTOR, or REVIEWER."
+        )
+        String role,
+
+        @Size(max = 200, message = "Invitation code must be at most 200 characters.")
+        String invitationCode
 ) {
 }

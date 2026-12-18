@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { loginUser } from '../api/authApi';
+import FullPageLoader from '../components/FullPageLoader';
 import { useAuth } from '../context/AuthContext';
 import { getApiErrorMessage, getApiFieldErrors } from '../utils/apiError';
 import { getRoleHome } from '../utils/roles';
@@ -8,7 +9,7 @@ import { getRoleHome } from '../utils/roles';
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
 export default function LoginPage() {
-  const { isAuthenticated, user, saveSession } = useAuth();
+  const { isAuthenticated, initializing, user, saveSession } = useAuth();
   const location = useLocation();
 
   const [form, setForm] = useState({
@@ -21,8 +22,12 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  if (initializing) {
+    return <FullPageLoader label="Restoring your session..." />;
+  }
+
   // If already signed in, go straight to the correct dashboard.
-  if (isAuthenticated) {
+  if (isAuthenticated && user) {
     return <Navigate to={getRoleHome(user.role)} replace />;
   }
 
@@ -183,7 +188,7 @@ export default function LoginPage() {
             </form>
 
             <p className="op-auth-switch">
-              New to OpenPath? <Link to="/register">Create a learner account</Link>
+              New to OpenPath? <Link to="/register">Create an account</Link>
             </p>
           </div>
 

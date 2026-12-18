@@ -2,9 +2,12 @@ package com.openpath;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openpath.entity.ReviewerInvitationCode;
 import com.openpath.entity.User;
 import com.openpath.enums.Role;
+import com.openpath.repository.ReviewerInvitationCodeRepository;
 import com.openpath.repository.UserRepository;
+import com.openpath.service.ReviewerInvitationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +19,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.time.LocalDateTime;
 import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -50,8 +54,15 @@ class AuthAndSecurityIntegrationTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private ReviewerInvitationCodeRepository invitationRepository;
+
+    @Autowired
+    private ReviewerInvitationService invitationService;
+
     @BeforeEach
     void clearUsers() {
+        invitationRepository.deleteAll();
         userRepository.deleteAll();
     }
 
@@ -82,7 +93,10 @@ class AuthAndSecurityIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.message").value("Account created successfully. Please sign in."))
+                .andExpect(jsonPath("$.message").value("Account created successfully. Welcome to OpenPath!"))
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.expiresInMs").isNumber())
                 .andExpect(jsonPath("$.user.email").value("asha.rao@example.com"))
                 .andExpect(jsonPath("$.user.role").value("LEARNER"))
                 .andExpect(jsonPath("$.user.preferredLanguage").value("Telugu"))
@@ -115,12 +129,60 @@ class AuthAndSecurityIntegrationTest {
     }
 
     @Test
-    void registerIgnoresRoleSentByClient() throws Exception {
-        // A malicious user tries to become a REVIEWER by adding a role field.
+    void registerCreatesContributorWhenRoleSelected() throws Exception {
+        String body = """
+                {
+                  "name": "Casey Contributor",
+                  "email": "casey@example.com",
+                  "password": "StrongPass123",
+                  "role": "CONTRIBUTOR"
+                }
+                """;
+
+        MvcResult contribResult = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(jsonPath("$.user.role").value("CONTRIBUTOR"))
+                .andReturn();
+
+        String contribToken = objectMapper.readTree(contribResult.getResponse().getContentAsString())
+                .get("token").asText();
+        mockMvc.perform(get("/api/test/contributor")
+                        .header("Authorization", "Bearer " + contribToken))
+                .andExpect(status().isOk());
+
+        User saved = userRepository.findByEmail("casey@example.com").orElseThrow();
+        assertEquals(Role.CONTRIBUTOR, saved.getRole());
+    }
+
+    @Test
+    void registerRejectsUnknownRole() throws Exception {
         String body = """
                 {
                   "name": "Tricky User",
                   "email": "tricky@example.com",
+                  "password": "StrongPass123",
+                  "role": "ADMIN"
+                }
+                """;
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.role").exists());
+
+        assertTrue(userRepository.findByEmail("tricky@example.com").isEmpty());
+    }
+
+    @Test
+    void registerRejectsReviewerWithoutInvitationCode() throws Exception {
+        String body = """
+                {
+                  "name": "Riya Reviewer",
+                  "email": "riya@example.com",
                   "password": "StrongPass123",
                   "role": "REVIEWER"
                 }
@@ -129,11 +191,113 @@ class AuthAndSecurityIntegrationTest {
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.user.role").value("LEARNER"));
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.message").value("A reviewer invitation code is required."));
 
-        User saved = userRepository.findByEmail("tricky@example.com").orElseThrow();
-        assertEquals(Role.LEARNER, saved.getRole());
+        assertTrue(userRepository.findByEmail("riya@example.com").isEmpty());
+    }
+
+    @Test
+    void registerRejectsReviewerWithInvalidInvitationCode() throws Exception {
+        String body = """
+                {
+                  "name": "Riya Reviewer",
+                  "email": "riya@example.com",
+                  "password": "StrongPass123",
+                  "role": "REVIEWER",
+                  "invitationCode": "not-a-real-code"
+                }
+                """;
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.message").value("Invalid or expired reviewer invitation code."));
+
+        assertTrue(userRepository.findByEmail("riya@example.com").isEmpty());
+    }
+
+    @Test
+    void registerCreatesReviewerWithValidSingleUseInvitationCode() throws Exception {
+        createInvitation("review-code-once", LocalDateTime.now().plusHours(1));
+        String body = """
+                {
+                  "name": "Riya Reviewer",
+                  "email": "riya@example.com",
+                  "password": "StrongPass123",
+                  "role": "REVIEWER",
+                  "invitationCode": "review-code-once"
+                }
+                """;
+
+        MvcResult reviewerResult = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(jsonPath("$.user.role").value("REVIEWER"))
+                .andReturn();
+
+        String reviewerToken = objectMapper.readTree(reviewerResult.getResponse().getContentAsString())
+                .get("token").asText();
+        mockMvc.perform(get("/api/test/reviewer")
+                        .header("Authorization", "Bearer " + reviewerToken))
+                .andExpect(status().isOk());
+
+        User saved = userRepository.findByEmail("riya@example.com").orElseThrow();
+        assertEquals(Role.REVIEWER, saved.getRole());
+
+        ReviewerInvitationCode invitation = invitationRepository.findAll().get(0);
+        assertNotNull(invitation.getUsedAt());
+        assertEquals(saved.getId(), invitation.getUsedBy().getId());
+
+        // The same code must not work for a second account.
+        String second = """
+                {
+                  "name": "Second Reviewer",
+                  "email": "second.reviewer@example.com",
+                  "password": "StrongPass123",
+                  "role": "REVIEWER",
+                  "invitationCode": "review-code-once"
+                }
+                """;
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(second))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.message").value("This reviewer invitation code has already been used."));
+
+        assertTrue(userRepository.findByEmail("second.reviewer@example.com").isEmpty());
+    }
+
+    @Test
+    void registerRejectsExpiredInvitationCode() throws Exception {
+        createInvitation("expired-review-code", LocalDateTime.now().minusMinutes(1));
+        String body = """
+                {
+                  "name": "Late Reviewer",
+                  "email": "late@example.com",
+                  "password": "StrongPass123",
+                  "role": "REVIEWER",
+                  "invitationCode": "expired-review-code"
+                }
+                """;
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.message").value("This reviewer invitation code has expired."));
+
+        assertTrue(userRepository.findByEmail("late@example.com").isEmpty());
+    }
+
+    private ReviewerInvitationCode createInvitation(String plainCode, LocalDateTime expiresAt) {
+        ReviewerInvitationCode invitation = new ReviewerInvitationCode();
+        invitation.setCodeHash(invitationService.hashInvitationCode(plainCode));
+        invitation.setExpiresAt(expiresAt);
+        return invitationRepository.save(invitation);
     }
 
     @Test

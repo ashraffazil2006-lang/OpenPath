@@ -58,24 +58,36 @@ export default function ReviewerDashboard() {
       {report && (
         <div className="op-kpi-grid">
           <div className="op-kpi-card">
-            <span className="op-kpi-label">Pending Review</span>
+            <div className="op-kpi-head">
+              <span className="op-kpi-label">Pending Review</span>
+              <span className="op-kpi-icon" aria-hidden="true"><i className="bi bi-inbox"></i></span>
+            </div>
             <strong className="op-kpi-val">{report.pendingReviewResources}</strong>
             <span className="op-muted-sm">{report.changesRequestedResources} awaiting corrections</span>
           </div>
           <div className="op-kpi-card">
-            <span className="op-kpi-label">Approved & Published</span>
+            <div className="op-kpi-head">
+              <span className="op-kpi-label">Approved &amp; Published</span>
+              <span className="op-kpi-icon" aria-hidden="true"><i className="bi bi-patch-check"></i></span>
+            </div>
             <strong className="op-kpi-val">{report.approvedAndPublishedResources}</strong>
             <span className="op-muted-sm">{report.lowBandwidthApprovedResources} low-bandwidth friendly</span>
           </div>
           <div className="op-kpi-card">
-            <span className="op-kpi-label">Views vs Completions</span>
+            <div className="op-kpi-head">
+              <span className="op-kpi-label">Views vs Completions</span>
+              <span className="op-kpi-icon" aria-hidden="true"><i className="bi bi-bar-chart"></i></span>
+            </div>
             <strong className="op-kpi-val">{report.totalResourceViews} / {report.totalLearningStepsCompleted}</strong>
             <span className="op-muted-sm">{report.totalLearningPathEnrollments} path enrollments</span>
           </div>
           <div className="op-kpi-card">
-            <span className="op-kpi-label">Open Moderation Reports</span>
+            <div className="op-kpi-head">
+              <span className="op-kpi-label">Moderation Reports</span>
+              <span className="op-kpi-icon" aria-hidden="true"><i className="bi bi-flag"></i></span>
+            </div>
             <strong className="op-kpi-val">{openReports.length}</strong>
-            <span className="op-muted-sm">Community & rating reports</span>
+            <span className="op-muted-sm">Open community &amp; rating reports</span>
           </div>
         </div>
       )}
